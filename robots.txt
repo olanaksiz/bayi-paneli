@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /araclar/
+Disallow: /supabase/
+
+Sitemap: https://elyapabayi.com/sitemap.xml

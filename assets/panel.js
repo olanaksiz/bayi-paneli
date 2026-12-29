@@ -73,9 +73,9 @@ async function gorselYukle(dosya, kenar) { // tarayıcıda küçültür, konum g
 }
 
 /* ---------- Ortak parçalar ---------- */
-const S = { davet: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-3.8 3-5.5 6-5.5s5.4 1.7 6 5.5M18.5 7.5v6M15.5 10.500h6"/>', ev: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', kutu: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', ruj: '<path d="M9 12V7l5-3v8M7 12h9v8H7z"/>', cuzdan: '<path d="M4 7h15v12H4zM4 7l11-3v3M14 12h5v3h-5z"/>', kisi: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', ayar: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', bilgi: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.2"/>', gelen: '<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/>' };
+const S = { goz: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>', davet: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-3.8 3-5.5 6-5.5s5.4 1.7 6 5.5M18.5 7.5v6M15.5 10.500h6"/>', ev: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', kutu: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', ruj: '<path d="M9 12V7l5-3v8M7 12h9v8H7z"/>', cuzdan: '<path d="M4 7h15v12H4zM4 7l11-3v3M14 12h5v3h-5z"/>', kisi: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', ayar: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', bilgi: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.2"/>', gelen: '<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/>' };
 const simge = n => new Ham(`<svg viewBox="0 0 24 24" aria-hidden="true">${S[n]}</svg>`);
-const MENU = { bayi: [['panel', 'Panel', 'ev'], ['urunler', 'Ürünler', 'ruj'], ['siparisler', 'Siparişler', 'kutu'], ['bakiye', 'Bakiye', 'cuzdan'], ['davet', new Ham('Davet<i> et, kazan</i>'), 'davet'], ['bilgi', 'Bilgi', 'bilgi'], ['hesap', 'Hesabım', 'kisi']], yonetici: [['ozet', 'Özet', 'ev'], ['gelen', new Ham('Gelen<i> siparişler</i>'), 'gelen'], ['bayiler', 'Bayiler', 'kisi'], ['odemeler', 'Ödemeler', 'cuzdan'], ['stok', 'Ürünler', 'ruj'], ['ayarlar', 'Ayarlar', 'ayar']] };
+const MENU = { bayi: [['panel', 'Panel', 'ev'], ['urunler', 'Ürünler', 'ruj'], ['siparisler', 'Siparişler', 'kutu'], ['bakiye', 'Bakiye', 'cuzdan'], ['davet', new Ham('Davet<i> et, kazan</i>'), 'davet'], ['bilgi', 'Bilgi', 'bilgi'], ['hesap', 'Hesabım', 'kisi']], yonetici: [['ozet', 'Özet', 'ev'], ['gelen', new Ham('Gelen<i> siparişler</i>'), 'gelen'], ['bayiler', 'Bayiler', 'kisi'], ['odemeler', 'Ödemeler', 'cuzdan'], ['stok', 'Ürünler', 'ruj'], ['ziyaret', new Ham('Ziyaret<i>çiler</i>'), 'goz'], ['ayarlar', 'Ayarlar', 'ayar']] };
 const AILE = { toplu: 'gelen', barkodlar: 'gelen', siparis: 'siparisler', kargo: 'siparisler', barkod: 'siparisler', yeni: 'siparisler', bayi: 'bayiler', duzenle: 'bayiler', urun: 'stok' };
 const marka = () => ayar.logo ? H`<img class="logo" src="${resim(ayar.logo)}" alt="${ayar.firma}">` : H`<img class="logo" src="assets/logo.png" alt="${ayar.firma}">`;
 const durum = (d, l = DURUM) => H`<span class="durum d-${d}">${l[d]}</span>`;
@@ -129,7 +129,7 @@ const yukle = (ad, o) => new Promise((r, x) => { const n = Object.assign(documen
 let anaHazir = null; // ana sayfanın dosyaları yalnız ilk açılışta iner
 const genel = {
   async ana() {
-    anaHazir ??= Promise.all([yukle('link', { rel: 'stylesheet', href: 'assets/ana.css?v=6' }), yukle('script', { src: 'assets/harita.js?v=1' }), yukle('script', { src: 'assets/ana.js?v=7' })]).catch(e => { anaHazir = null; throw e; });
+    anaHazir ??= Promise.all([yukle('link', { rel: 'stylesheet', href: 'assets/ana.css?v=6' }), yukle('script', { src: 'assets/harita.js?v=1' }), yukle('script', { src: 'assets/ana.js?v=8' })]).catch(e => { anaHazir = null; throw e; });
     await anaHazir; return anaSayfa();
   },
   giris: () => ({ baslik: 'Giriş', html: kapi('Siz satın, kargosunu biz yapalım.', 'Takipçinizden siparişi alın, adresi panele girin. Ürün bayi fiyatıyla bakiyenizden düşer, müşterinize biz göndeririz.',
@@ -141,13 +141,14 @@ const genel = {
 const KURUM = { hakkimizda: 'Hakkımızda', iletisim: 'İletişim', 'bayilik-kosullari': 'Bayilik koşulları', 'on-bilgilendirme': 'Ön bilgilendirme formu', 'mesafeli-satis': 'Mesafeli satış sözleşmesi', 'iptal-iade': 'İptal ve iade', teslimat: 'Teslimat ve kargo', gizlilik: 'Gizlilik ve güvenlik', kvkk: 'KVKK aydınlatma metni', cerez: 'Çerez politikası' };
 const KURUM_GRUP = [['Kurumsal', ['hakkimizda', 'iletisim', 'bayilik-kosullari']], ['Sözleşmeler', ['on-bilgilendirme', 'mesafeli-satis', 'iptal-iade', 'teslimat']], ['Gizlilik', ['gizlilik', 'kvkk', 'cerez']]];
 const kurumLink = (u, m) => H`<a href="#/kurumsal/${u}">${m ?? KURUM[u]}</a>`;
+const REHBER = [['kore-kozmetik-bayilik', 'Kore kozmetik bayilik'], ['rehber/kozmetik-dropshipping', 'Kozmetik dropshipping'], ['rehber/bayilik-kazanc-hesabi', 'Kazanç hesabı'], ['rehber/influencer-satis-ortakligi', 'Influencer satış ortaklığı'], ['rehber/evden-kozmetik-satisi', 'Evden kozmetik satışı'], ['rehber/bayilik-sorulari', 'Sık sorulanlar']];
 const altBilgi = () => H`<footer class="alt-bilgi ekran"><div class="alt-ic"><div class="alt-firma"><a href="#/">${marka()}</a><b>${ayar.unvan || ayar.firma}</b>${ayar.adres && H`<p>${ayar.adres}</p>`}<p>${ayar.telefon && H`<a href="tel:${ayar.telefon}">${tel(ayar.telefon)}</a>`}${ayar.eposta && H`<a href="mailto:${ayar.eposta}">${ayar.eposta}</a>`}</p>${[['Vergi dairesi', ayar.vergi_dairesi], ['Vergi no', ayar.vergi_no], ['MERSİS no', ayar.mersis], ['Ticaret sicil no', ayar.ticaret_sicil], ['KEP', ayar.kep]].filter(x => x[1]).map(([a, b]) => H`<small>${a}: ${b}</small>`)}</div>
   ${KURUM_GRUP.map(([ad, l]) => H`<nav aria-label="${ad}"><h2>${ad}</h2><ul>${l.map(u => H`<li>${kurumLink(u)}</li>`)}</ul></nav>`)}
-  <nav aria-label="Bağlantılar"><h2>Elyapa</h2><ul><li><a href="https://elyapa.com" target="_blank" rel="noopener">elyapa.com</a></li><li><a href="https://www.instagram.com/elyapakorea/" target="_blank" rel="noopener">Instagram</a></li>${!ben && H`<li><a href="#/giris">Bayi girişi</a></li><li><a href="#/basvuru">Bayilik başvurusu</a></li>`}</ul></nav></div><p class="alt-son">© ${new Date().getFullYear()} ${ayar.unvan || ayar.firma}. Bağlantınız SSL ile korunur.</p></footer>`;
+  <nav aria-label="Bağlantılar"><h2>Elyapa</h2><ul><li><a href="https://elyapa.com" target="_blank" rel="noopener">elyapa.com</a></li><li><a href="https://www.instagram.com/elyapakorea/" target="_blank" rel="noopener">Instagram</a></li>${!ben && H`<li><a href="#/giris">Bayi girişi</a></li><li><a href="#/basvuru">Bayilik başvurusu</a></li>`}</ul></nav></div><nav class="alt-rehber" aria-label="Rehber"><a href="/rehber/">Rehber</a>${REHBER.map(([u, m]) => H`<a href="/${u}/">${m}</a>`)}</nav><p class="alt-son">© ${new Date().getFullYear()} ${ayar.unvan || ayar.firma}. Bağlantınız SSL ile korunur.</p></footer>`;
 let kurumHazir;
 async function kurumsal(u) {
   if (!Object.hasOwn(KURUM, u ?? '')) u = 'iletisim';
-  if (!kurumHazir) kurumHazir = yukle('script', { src: 'assets/kurumsal.js?v=1' }).catch(e => { kurumHazir = null; throw e; });
+  if (!kurumHazir) kurumHazir = yukle('script', { src: 'assets/kurumsal.js?v=2' }).catch(e => { kurumHazir = null; throw e; });
   await kurumHazir; return { baslik: KURUM[u], html: H`${kurumSayfa(u)}` };
 }
 const acikSayfa = { kurumsal, kosullar: () => kurumsal('bayilik-kosullari') };
@@ -472,7 +473,18 @@ async function tahtaBak() {
 }
 setInterval(tahtaBak, 10000);
 
+const KAYNAK_AD = { google: 'Google', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', whatsapp: 'WhatsApp', dogrudan: 'Doğrudan ya da bilinmiyor', diger: 'Diğer siteler' };
+const REHBER_AD = {"kore-kozmetik-bayilik": "Kore kozmetik bayilik sistemi nasıl çalışır?", "rehber/kozmetik-dropshipping": "Kozmetikte dropshipping: stoksuz satış nasıl işler?", "rehber/xml-bayilik-mi-panel-mi": "XML bayilik mi, panelden bayilik mi?", "rehber/bayilik-kazanc-hesabi": "Bayilik kazancı nasıl hesaplanır?", "rehber/evden-kozmetik-satisi": "Evden kozmetik satışına nasıl başlanır?", "rehber/influencer-satis-ortakligi": "Influencer satış ortaklığı ile bayilik arasındaki fark", "rehber/instagramda-kozmetik-satisi": "Instagram’da kozmetik nasıl satılır?", "rehber/tiktokta-kozmetik-satisi": "TikTok’ta Kore kozmetiği nasıl tanıtılır?", "rehber/mesajdan-siparise": "Gelen mesajı siparişe çevirmek", "rehber/yapay-zeka-ile-icerik": "Kozmetik satışında yapay zekâdan nasıl yararlanılır?", "rehber/reklam-kurallari": "Kozmetik paylaşımında reklam kuralları", "rehber/influencer-vergi": "Influencer olarak ürün satarken vergi", "rehber/kargo-ve-iade": "Stoksuz satışta kargo ve iade nasıl yürür?", "rehber/kore-cilt-bakimi-sirasi": "Kore cilt bakımı sırası: hangi ürün ne zaman?", "rehber/bayilik-sorulari": "Kozmetik bayiliği hakkında sık sorulanlar", "rehber/kore-kozmetik-markalari": "Elyapa’da satılan Kore kozmetik markaları"}; // yeni rehber sayfası eklenince buraya da yazın
+const sayfaAdi = s => ({ ana: 'Ana sayfa', giris: 'Bayi girişi', basvuru: 'Başvuru formu', rehber: 'Rehber' })[s] ?? (s.startsWith('kurumsal/') ? KURUM[s.slice(9)] : null) ?? REHBER_AD[s] ?? s;
+const cubuklar = (l, ad) => { const m = Math.max(1, ...l.map(x => +x.n)); return H`<ul class="cubuk">${l.map(x => H`<li><span>${ad(x)}</span><b>${x.n}</b><u style="width:${100 * x.n / m}%"></u></li>`)}</ul>`; };
 const yonetici = {
+  async ziyaret() {
+    const z = await islem('ziyaret_ozet'), m = Math.max(1, ...z.gunler.map(g => +g.giris)), gun = t => new Date(t + 'T12:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+    return { baslik: 'Ziyaretçiler', html: H`<h1>Ziyaretçiler</h1><dl class="ozet ziyaret"><div><dt>Bugün</dt><dd>${z.bugun}</dd></div><div><dt>Dün</dt><dd>${z.dun}</dd></div><div><dt>Son 7 gün</dt><dd>${z.hafta}</dd></div><div><dt>Son 30 gün</dt><dd>${z.ay}</dd></div><div><dt>Toplam</dt><dd>${z.toplam}</dd></div></dl>
+      ${z.ilk ? H`<h2>Günlük ziyaret</h2><div class="gunluk" role="img" aria-label="Son 30 günün ziyaret sayıları">${z.gunler.map(g => H`<i title="${gun(g.gun)}: ${g.giris} ziyaret, ${g.gorunum} sayfa" style="height:${100 * g.giris / m}%"></i>`)}</div><p class="gunluk-alt"><span>${gun(z.gunler[0].gun)}</span><span>En yoğun gün: ${m}</span><span>Bugün</span></p>
+      <div class="kolon"><section class="kart"><h2>Nereden geldiler?</h2>${z.kaynaklar.length ? cubuklar(z.kaynaklar, x => KAYNAK_AD[x.kaynak] ?? x.kaynak) : bos('Henüz kayıt yok.')}</section><section class="kart"><h2>Hangi sayfalara baktılar?</h2>${cubuklar(z.sayfalar, x => sayfaAdi(x.sayfa))}</section></div>` : bos('Sayaç çalışıyor, ilk ziyaretçi gelince burada görünür.')}
+      <p class="yardim">Siteye her geliş bir ziyaret sayılır; aynı kişi iki kez gelirse iki yazar. Son 30 günde ${z.gorunum} sayfa açıldı. Siz, giriş yapmış bayiler ve arama robotları sayılmaz. Bu sayfayı yalnız yöneticiler görür.</p>` };
+  },
   async ozet() {
     const [o, l, az] = await Promise.all([islem('ozet'), cek(sb.from('siparisler').select('*,uyeler(ad)').in('durum', ['yeni', 'hazirlaniyor']).order('id').limit(15)), cek(sb.from('urunler').select('id,ad,stok,gorsel').eq('aktif', true).gt('stok', 0).lte('stok', 5).order('stok').limit(10))]);
     const is = [[o.yeni, 'yeni sipariş', '#/gelen'], [o.odeme, 'ödeme bildirimi', '#/odemeler'], [o.basvuru, 'bayilik başvurusu', '#/bayiler?durum=bekliyor']].filter(x => x[0]);
@@ -723,6 +735,7 @@ async function goster(koru) { // koru === true: kaydırma yeri korunur
     simdiki = r; document.body.className = ben ? 'ic' : 'dis'; document.title = `${r.baslik} | ${ayar.firma}`;
     kok.innerHTML = yaz(ben ? cerceve(yol, r.html) : Object.hasOwn(acikSayfa, yol) ? H`<header class="acik-ust"><a href="#/">${marka()}</a><a class="dugme" href="#/giris">Bayi girişi</a></header><main>${r.html}</main>${altBilgi()}` : r.html);
     kok.querySelectorAll('[data-form]').forEach(f => { f.dataset.anahtar = crypto.randomUUID(); }); // çift gönderimi önler
+    if (!ben) sayfaSay(yol === 'kurumsal' ? 'kurumsal/' + (Object.hasOwn(KURUM, id ?? '') ? id : 'iletisim') : yol);
     r.kur?.(); if (bekleyenBildirim.length) bildirimGoster(); if (koru !== true) scrollTo(0, 0);
     if (ben?.rol === 'yonetici') sayaclar();
   } catch (e) { if (s !== sira) return; if (!(e instanceof Hata)) console.error(e); kok.innerHTML = yaz(H`<main><h1>Sayfa açılamadı</h1><p>${e instanceof Hata ? e.message : 'Beklenmeyen bir sorun oluştu.'}</p><button class="dugme koyu" data-yenile>Yeniden dene</button></main>`); }

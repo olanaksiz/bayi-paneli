@@ -28,8 +28,8 @@ async function anaSayfa() {
   const markalar = MARKALAR.filter(m => u.some(p => kucuk(p.ad).startsWith(kucuk(m)))), karma = [], gor = new Set();
   for (const p of u) { const m = p.ad.split(' ')[0]; if (!gor.has(m)) { gor.add(m); karma.push(p); } } // rayda her markadan bir ürün
   const ek = ekranlar(karma.length ? karma : [ORNEK]);
-  return { baslik: 'Influencer satış ağı', html: H`<div class="as">
-  <header class="as-ust"><a href="#/" class="as-logo">${marka()}</a><nav aria-label="Sayfa bölümleri"><a href="#/" data-in="is">İş bölümü</a><a href="#/" data-in="raf">Ürünler</a><a href="#/" data-in="panel">Panel</a><a href="#/" data-in="soru">Sorular</a></nav><a class="as-giris" href="#/giris">Bayi girişi</a><a class="as-dug" href="#/basvuru">Başvuru yap</a></header>
+  return { baslik: 'Kore kozmetik bayilik ve influencer satış ağı', html: H`<div class="as">
+  <header class="as-ust"><a href="#/" class="as-logo">${marka()}</a><nav aria-label="Sayfa bölümleri"><a href="#/" data-in="is">İş bölümü</a><a href="#/" data-in="raf">Ürünler</a><a href="#/" data-in="panel">Panel</a><a href="#/" data-in="soru">Sorular</a><a href="/rehber/">Rehber</a></nav><a class="as-giris" href="#/giris">Bayi girişi</a><a class="as-dug" href="#/basvuru">Başvuru yap</a></header>
   <main>
   <section class="as-acilis"><div class="as-soz"><h1>Siz satın, Türkiye’nin her yerine biz gönderelim.</h1><p>Elyapa, Kore kozmetiğini influencerlar üzerinden satan bir ağdır. Siz %${yuzde()} net kârla satarsınız; ürün, paket ve kargo bizden çıkar.</p><div class="as-cta"><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a></div></div>
     <figure class="as-ag">${haritaSvg()}<figcaption>Bir ile dokunun, paketi yola çıksın.</figcaption></figure></section>
