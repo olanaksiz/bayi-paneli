@@ -187,6 +187,14 @@ th,td{padding:.55rem .5rem .55rem 0;border-bottom:1px solid var(--cizgi);vertica
 .insta .diger{margin:.6rem 0 0}.insta .diger p,.insta .diger ol{margin:0 0 .6rem;color:var(--soluk)}.insta .diger ol{padding-left:1.2rem}
 .hesaplar{border:0;padding:0;margin:0 0 .4rem}.hesaplar legend{padding:0;font-weight:700;font-size:1.08rem}.hesaplar .yardim{margin:.1rem 0 .7rem}
 .insta-dug{display:flex;flex-wrap:wrap;gap:.5rem;flex:none}
+/* Kurumsal alt bölüm ve sayfalar */
+.alt-bilgi{background:#2F2327;color:#E9DDE1;padding:2.6rem max(1.25rem,calc((100vw - 1240px)/2)) 1.4rem}.alt-ic{display:grid;grid-template-columns:1.7fr repeat(4,1fr);gap:1.8rem 2rem}.alt-bilgi .logo{background:#fff;border-radius:6px;padding:.5rem .7rem;max-width:150px;margin-bottom:1rem}
+.alt-bilgi.alt-bilgi h2{font-size:1.05rem;line-height:1.3;letter-spacing:0;margin:0 0 .7rem;color:#fff}.alt-bilgi ul{list-style:none;margin:0;padding:0;display:grid;gap:.15rem}.alt-bilgi a{color:#E9DDE1;text-decoration:none}.alt-bilgi li a{display:inline-block;padding:.32rem 0}.alt-bilgi a:hover{color:#fff;text-decoration:underline}
+.alt-firma b{display:block;color:#fff}.alt-firma p{margin:.4rem 0;max-width:38ch;display:flex;flex-wrap:wrap;gap:.2rem 1rem}.alt-firma small{display:block;margin-top:.2rem}.alt-bilgi .alt-son{max-width:none;border-top:1px solid #54444A;margin:1.8rem 0 0;padding-top:1.1rem;font-size:.92rem}
+main>.alt-bilgi{margin-top:3rem;border-radius:8px;padding:1.6rem 1.5rem 1.1rem}main>.alt-bilgi .alt-ic{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.acik-ust{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid var(--cizgi);padding:.8rem max(1.25rem,calc((100vw - 900px)/2))}.acik-ust .logo{max-height:56px}
+.kurum{max-width:860px}.kurum h1{margin:0}.kurum h2{font-size:1.2rem;margin:1.7rem 0 .5rem}.kurum h3{font-size:1.02rem;margin:1rem 0 .4rem}.kurum p,.kurum li{line-height:1.65;max-width:75ch}.kurum p{white-space:normal}.kurum .coklu{white-space:pre-line}.kurum ul,.kurum ol{padding-left:1.2rem;margin:.4rem 0;display:grid;gap:.35rem}
+@media(max-width:1000px){.alt-ic{grid-template-columns:1fr 1fr}.alt-firma{grid-column:1/-1}}
 /* Arkadaş daveti */
 .davetli{background:#E6F1EC;color:var(--nane);font-weight:600;border-radius:6px;padding:.75rem .9rem}
 .davet-kart{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.6rem 2.6rem;background:var(--gul);color:#fff;border-radius:8px;padding:1.8rem;margin-bottom:1.4rem}.davet-kart p{margin:0;color:#F6E6EB}.davet-kart strong{display:block;font:750 clamp(2.6rem,7vw,3.8rem)/1.05 Baslik,sans-serif;letter-spacing:-.03em;margin:.2rem 0 .8rem}.davet-kart h2{margin:0 0 .7rem;color:#fff}.davet-kart small{display:block;color:#F6E6EB;margin:.4rem 0 .9rem}
