@@ -9,13 +9,13 @@ const ekranlar = u => [
   ['Ürünü seçin', 'Rafta ne varsa fotoğrafı ve fiyatıyla panelinizde. Dokunduğunuz ürün müşterinizin sepetine düşer.', H`<h4>Müşterinizin sepetine ekleyin</h4><div class="tel-urunler">${u.slice(0, 2).map(p => H`<div>${gorsel(p)}<b>${p.ad}</b><span>${tl(p.satis)}</span><i>Sepete ekle</i></div>`)}</div>`],
   ['Adresi yazın', 'Müşterinizin adını, telefonunu ve adresini girip onaylayın. Sipariş anında depomuza ulaşır.', H`<h4>Müşteri ve teslimat</h4><div class="tel-sepet"><b>Elif Hanım için sepet</b>${u[0] && H`<div>${gorsel(u[0])}<span>${u[0].ad}</span></div>`}</div><p class="tel-alan"><small>Müşteri adı soyadı</small>Elif Yıldız</p><p class="tel-alan"><small>İl ve ilçe</small>İzmir, Bornova</p><i class="tel-onay">Siparişi onayla</i>`],
   ['Kargoyu izleyin', 'Paketin nerede olduğunu siz de görürsünüz. Takip linkini tek dokunuşla müşterinize WhatsApp’tan gönderirsiniz.', H`<h4>Kargo takibi</h4><ol class="kargo-yol"><li class="gecti">Hazırlandı</li><li class="gecti">Yolda</li><li class="gecti" aria-current="step">Dağıtımda</li><li>Teslim edildi</li></ol><p class="tel-son"><b>Dağıtımda</b>Bornova şubesi</p><i class="tel-onay koyu">Müşteriye WhatsApp’tan gönder</i><i class="tel-onay bosluk">Takip linkini kopyala</i>`],
-  ['Kazancınızı görün', 'Her üründeki kazancınız sipariş vermeden önce bellidir. Ay boyunca biriken tutar panelinizde durur.', H`<h4>Siparişin özeti</h4><dl class="tel-ozet"><div><dt>Müşteriden alacağınız</dt><dd><u style="width:86%"></u></dd></div><div><dt>Bakiyenizden düşen</dt><dd><u style="width:62%"></u></dd></div><div class="kar"><dt>Sizin kazancınız</dt><dd><u style="width:24%"></u></dd></div></dl><p class="tel-son">Tutarları bayi hesabınız açılınca görürsünüz.</p>`],
+  ['Kazancınızı görün', `Satışlarınızdan %${yuzde()} net kâr edersiniz, tutar sipariş vermeden önce ekranda yazar. Ay boyunca biriken tutar panelinizde durur.`, H`<h4>Siparişin özeti</h4><dl class="tel-ozet"><div><dt>Müşteriden alacağınız</dt><dd><u style="width:86%"></u></dd></div><div><dt>Bakiyenizden düşen</dt><dd><u style="width:${86 - 86 * yuzde() / 100}%"></u></dd></div><div class="kar"><dt>Sizin kazancınız</dt><dd><u style="width:${86 * yuzde() / 100}%"></u></dd></div></dl><p class="tel-son">Tutarları bayi hesabınız açılınca görürsünüz.</p>`],
 ];
 const SORULAR = [
   ['Kimler başvurabilir?', 'Instagram’da kendi takipçisi olan herkes başvurabilir. Başvurunuzu inceler, uygun bulursak hesabınızı açarız.'],
   ['Ürün stoklamam gerekir mi?', 'Hayır. Ürünler bizim depomuzda durur, siparişi müşterinizin adresine biz göndeririz.'],
   ['Müşteriden parayı kim alır?', 'Siz alırsınız. Panelde bir bakiyeniz olur, sipariş verdikçe ürünün bayi tutarı bu bakiyeden düşer.'],
-  ['Ne kadar kazanırım?', 'Her ürünün satış fiyatından size ayrılan pay bellidir ve sipariş vermeden önce ekranda yazar. Tutarları hesabınız açıldığında görürsünüz.'],
+  ['Ne kadar kazanırım?', y => `Satışlarınızdan %${y} net kâr edersiniz. 1.000 ₺’lik bir üründe ${tlKisa(y * 1000)} size kalır. Sipariş vermeden önce kazancınız ekranda yazar.`],
   ['Pakette fiyat yazar mı?', 'Hayır. Pakete konan fişte yalnız ürün ve teslimat bilgisi yer alır.'],
 ];
 
@@ -27,7 +27,7 @@ async function anaSayfa() {
   return { baslik: 'Influencer satış ağı', html: H`<div class="as">
   <header class="as-ust"><a href="#/" class="as-logo">${marka()}</a><nav aria-label="Sayfa bölümleri"><a href="#/" data-in="is">İş bölümü</a><a href="#/" data-in="raf">Ürünler</a><a href="#/" data-in="panel">Panel</a><a href="#/" data-in="soru">Sorular</a></nav><a class="as-giris" href="#/giris">Bayi girişi</a><a class="as-dug" href="#/basvuru">Başvuru yap</a></header>
   <main>
-  <section class="as-acilis"><div class="as-soz"><h1>Siz satın, Türkiye’nin her yerine biz gönderelim.</h1><p>Elyapa, Kore kozmetiğini influencerlar üzerinden satan bir ağdır. Takipçinizden siparişi siz alırsınız; ürün, paket ve kargo bizden çıkar.</p><div class="as-cta"><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a></div></div>
+  <section class="as-acilis"><div class="as-soz"><h1>Siz satın, Türkiye’nin her yerine biz gönderelim.</h1><p>Elyapa, Kore kozmetiğini influencerlar üzerinden satan bir ağdır. Siz %${yuzde()} net kârla satarsınız; ürün, paket ve kargo bizden çıkar.</p><div class="as-cta"><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a></div></div>
     <figure class="as-ag">${haritaSvg()}<figcaption>Bir ile dokunun, paketi yola çıksın.</figcaption></figure></section>
 
   <section class="as-is" id="is"><h2>Size düşen iş kısa, bize düşen uzun</h2><div class="as-defter"><div><h3>Siz</h3><ul><li>Ürünü takipçilerinize anlatırsınız</li><li>Siparişi ve ödemeyi alırsınız</li><li>Adresi panele yazarsınız</li></ul></div><div><h3>Elyapa</h3><ul><li>Denemeniz için numune gönderir</li><li>Ürünleri tedarik eder, depoda tutar</li><li>Siparişi hazırlar ve paketler</li><li>Kargo firmasına teslim eder</li><li>Kargo takibini panelinize getirir</li><li>Bakiyenizi ve kazancınızı kayıt altında tutar</li></ul></div></div></section>
@@ -37,7 +37,7 @@ async function anaSayfa() {
 
   <section class="as-panel" id="panel"><div><h2>Siparişten teslimata tek ekran</h2><ol class="as-adim">${ek.map(([a, b], i) => H`<li><button type="button" data-ekran="${i}" aria-pressed="${!i}"><b>${a}</b><span>${b}</span></button></li>`)}</ol></div><div class="as-tel"><div class="tel-ic"><p class="tel-ust">${marka()}</p>${ek.map(([, , e], i) => H`<div class="tel-ekran" data-no="${i}" ${i && new Ham('hidden')}>${e}</div>`)}</div><p class="as-not">Panelden örnek görünüm</p></div></section>
 
-  <section class="as-soru" id="soru"><h2>Başvurmadan önce sorulanlar</h2><div class="sorular">${SORULAR.map(([a, b]) => H`<details><summary>${a}</summary><p>${b}</p></details>`)}</div></section>
+  <section class="as-soru" id="soru"><h2>Başvurmadan önce sorulanlar</h2><div class="sorular">${SORULAR.map(([a, b]) => H`<details><summary>${a}</summary><p>${b.call ? b(yuzde()) : b}</p></details>`)}</div></section>
 
   <section class="as-son"><h2>Takipçiniz hazırsa raf da hazır.</h2><p>Formu doldurmak birkaç dakika sürer. İnceleyip size dönüş yaparız.</p><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a></section>
   </main>
