@@ -47,7 +47,7 @@ async function anaSayfa() {
 
   <section class="as-son"><div><h2>Takipçiniz hazırsa raf da hazır.</h2><p>Formu doldurmak birkaç dakika sürer. İnceleyip size dönüş yaparız.</p><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a></div>${foto('1758272421501-3544e546cb13', 'Kameraya el sallayarak video çeken bir kadın', 4, 3, '(max-width:1000px) 100vw, 50vw')}</section>
   </main>
-  <footer class="as-alt">${marka()}<ul><li><a href="https://elyapa.com" target="_blank" rel="noopener">elyapa.com</a></li><li><a href="https://www.instagram.com/elyapakorea/" target="_blank" rel="noopener">Instagram</a></li>${ayar.telefon && H`<li><a href="tel:${ayar.telefon}">${tel(ayar.telefon)}</a></li>`}<li><a href="#/giris">Bayi girişi</a></li>${ayar.kosullar && H`<li><a href="#/kosullar">Bayilik koşulları</a></li>`}</ul><p>© ${new Date().getFullYear()} ${ayar.firma}</p></footer></div>`, kur: anaKur };
+  <footer class="as-alt"><a href="#/" class="as-logo-alt">${marka()}</a><ul><li><a href="https://elyapa.com" target="_blank" rel="noopener">elyapa.com</a></li><li><a href="https://www.instagram.com/elyapakorea/" target="_blank" rel="noopener">Instagram</a></li>${ayar.telefon && H`<li><a href="tel:${ayar.telefon}">${tel(ayar.telefon)}</a></li>`}<li><a href="#/giris">Bayi girişi</a></li>${ayar.kosullar && H`<li><a href="#/kosullar">Bayilik koşulları</a></li>`}</ul><p>© ${new Date().getFullYear()} ${ayar.firma}</p></footer></div>`, kur: anaKur };
 }
 
 function anaKur() {
