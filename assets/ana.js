@@ -19,7 +19,7 @@ const SORULAR = [
   ['Ürün stoklamam gerekir mi?', 'Hayır. Ürünler bizim depomuzda durur, siparişi müşterinizin adresine biz göndeririz.'],
   ['Müşteriden parayı kim alır?', 'Siz alırsınız. Panelde bir bakiyeniz olur, sipariş verdikçe ürünün bayi tutarı bu bakiyeden düşer.'],
   ['Ne kadar kazanırım?', y => `Satışlarınızdan %${y} net kâr edersiniz. 1.000 ₺’lik bir üründe ${tlKisa(y * 1000)} size kalır. Sipariş vermeden önce kazancınız ekranda yazar.`],
-  ['Arkadaşımı davet edebilir miyim?', () => `Evet. Bayi olunca size özel bir davet bağlantınız olur. Arkadaşınızın sattığı her üründen %${ayar.davet_yuzde} kazanırsınız, arkadaşınızın kârı azalmaz.`],
+  ['Arkadaşımı davet edebilir miyim?', () => `Evet. Bayi olunca size özel bir davet bağlantınız olur. Arkadaşınızın sattığı her üründen %${ayar.davet_yuzde} ekstra kazanç sağlarsınız, arkadaşınızın kârı azalmaz.`],
   ['Pakette fiyat yazar mı?', 'Hayır. Pakete konan fişte yalnız ürün ve teslimat bilgisi yer alır.'],
 ];
 
