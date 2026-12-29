@@ -179,6 +179,12 @@ th,td{padding:.55rem .5rem .55rem 0;border-bottom:1px solid var(--cizgi);vertica
 .iptal-kart{display:flex;align-items:center;gap:1.8rem;flex-wrap:wrap;background:#FCF1F0;border:2px solid var(--kirmizi);border-radius:8px;padding:1.4rem 1.6rem;margin-bottom:1.2rem}.iptal-kart .damga{font-size:1.9rem;border-width:4px}.iptal-kart p{margin:.25rem 0 0}.fis-iptal{font-weight:650;color:var(--kirmizi)}
 .iptal-sor{border:0;border-radius:12px;padding:1.5rem;width:min(460px,calc(100vw - 2rem));color:inherit}.iptal-sor::backdrop{background:#3b3437b3}.iptal-sor h2{margin:0}.iptal-sor fieldset{border:0;padding:0;margin:1rem 0 .4rem}.iptal-sor legend{padding:0;font-weight:650;margin-bottom:.3rem}.iptal-sor .tik{margin:0;min-height:2.75rem;align-items:center}.iptal-sor .tik input{margin:0}.iptal-sor .tik span{margin:0}
 .ana-dugme.tehlike{background:var(--kirmizi);border-color:var(--kirmizi)}.ana-dugme.tehlike:hover{background:#861A15}
+/* Instagram */
+.insta header{display:flex;justify-content:space-between;align-items:start;gap:.8rem;margin-bottom:.9rem}.insta h2{margin:0}.insta header p{margin:.15rem 0 0;color:var(--soluk);overflow-wrap:anywhere}.insta header .dugme{flex:none}
+.insta-cer{container-type:inline-size;border:1px solid var(--cizgi);border-radius:6px;overflow:hidden;background:#fff}.insta-cer iframe{display:block;width:100%;height:calc(66.7cqw + 205px);border:0}.insta .yardim{margin:.8rem 0 0}
+.satan button{font:inherit;font-weight:600;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer}.satan button small{display:block;font-weight:500;color:var(--gul);text-decoration:underline;text-underline-offset:3px}
+.insta-yan{display:none}.insta-pencere{border:0;border-radius:12px;padding:1rem;width:min(460px,calc(100vw - 1.5rem));color:inherit;background:var(--zemin)}.insta-pencere::backdrop{background:#3b3437b3}
+@media(min-width:1180px){.yanli{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1.4rem;align-items:start}.insta-yan{display:block;position:sticky;top:1.2rem}.yanli .insta header{flex-direction:column}}
 /* Bilgi sayfası */
 .kazanc-satir{color:var(--murekkep);margin:.6rem 0 1.2rem}.kazanc-satir b,.toplam .kazanc dd{color:var(--nane)}
 .kazanc-kart{display:grid;grid-template-columns:auto 1fr;gap:1.4rem 3rem;align-items:center;background:var(--gul);color:#fff;border-radius:8px;padding:1.8rem}
