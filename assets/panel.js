@@ -99,7 +99,13 @@ const kapi = (baslik, metin, form) => H`<div class="kapi"><section class="taniti
 const yokSayfa = () => ({ baslik: 'Bulunamadı', html: H`<h1>Bu kayıt bulunamadı</h1><p>Bağlantı eskimiş olabilir. <a href="#/">Ana sayfaya dönün</a>.</p>` });
 
 /* ---------- Sayfalar: { baslik, html, kur? } döndürür ---------- */
+const yukle = (ad, o) => new Promise((r, x) => { const n = Object.assign(document.createElement(ad), o, { onload: r, onerror: () => { n.remove(); x(new Hata('Sayfa yüklenemedi. İnternetinizi kontrol edin.')); } }); document.head.append(n); });
+let anaHazir = null; // ana sayfanın dosyaları yalnız ilk açılışta iner
 const genel = {
+  async ana() {
+    anaHazir ??= Promise.all([yukle('link', { rel: 'stylesheet', href: 'assets/ana.css?v=1' }), yukle('script', { src: 'assets/harita.js?v=1' }), yukle('script', { src: 'assets/ana.js?v=1' })]).catch(e => { anaHazir = null; throw e; });
+    await anaHazir; return anaSayfa();
+  },
   giris: () => ({ baslik: 'Giriş', html: kapi('Siz satın, kargosunu biz yapalım.', 'Takipçinizden siparişi alın, adresi panele girin. Ürün bayi fiyatıyla bakiyenizden düşer, müşterinize biz göndeririz.',
     H`<form data-form="giris"><h2>Bayi girişi</h2>${alan('eposta', 'E-posta', { tip: 'email', zorunlu: 1, oz: 'autocomplete="username"' })}${alan('sifre', 'Şifre', { tip: 'password', zorunlu: 1, max: 72, oz: 'autocomplete="current-password"' })}${dugme('Giriş yap')}<p class="yardim">Şifrenizi unuttuysanız ${ayar.telefon && H`<a href="tel:${ayar.telefon}">${tel(ayar.telefon)}</a> numarasından `}bize ulaşın, yenisini verelim.</p></form><div class="ikinci"><b>Henüz bayimiz değil misiniz?</b><a class="dugme" href="#/basvuru">Bayilik başvurusu yap</a></div>`) }),
   basvuru: () => ({ baslik: 'Bayilik başvurusu', html: kapi('Bayilik başvurusu', 'Bilgilerinizi inceleyip hesabınızı açacağız. Bayi fiyatlarını giriş yaptıktan sonra görürsünüz.',
@@ -474,8 +480,8 @@ const cerceve = (yol, ic) => H`<header class="yan"><a class="ana" href="#/">${ma
 async function goster(koru) { // koru === true: kaydırma yeri korunur
   const s = ++sira; let { yol, id, p } = adres();
   try {
-    if (ben) { const d = await beniAl(); if (d) bildir('Hesabınız kapatılmış ya da oturumunuz sona ermiş.', 'hata'); }
-    const l = !ben ? genel : ben.rol === 'yonetici' ? yonetici : bayi, ana = !ben ? 'giris' : ben.rol === 'yonetici' ? 'ozet' : 'panel';
+    let dustu = false; if (ben) { const d = await beniAl(); dustu = !!d; if (d) bildir('Hesabınız kapatılmış ya da oturumunuz sona ermiş.', 'hata'); }
+    const l = !ben ? genel : ben.rol === 'yonetici' ? yonetici : bayi, ana = !ben ? (yol || dustu ? 'giris' : 'ana') : ben.rol === 'yonetici' ? 'ozet' : 'panel';
     if (yol !== 'kosullar' && !Object.hasOwn(l, yol)) { yol = ana; id = undefined; p = {}; }
     const r = yol === 'kosullar' ? kosullar() : await l[yol](id, p);
     if (s !== sira) return; // bu arada başka sayfa açıldı
