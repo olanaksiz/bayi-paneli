@@ -184,6 +184,7 @@ th,td{padding:.55rem .5rem .55rem 0;border-bottom:1px solid var(--cizgi);vertica
 .liste li.secmeli{flex-wrap:nowrap;gap:0}.liste li.secmeli>a:first-child{margin-left:0;margin-right:-1rem;padding-left:.4rem;flex-basis:0}.sec-kutu{order:-1;align-self:stretch;display:flex;align-items:center;margin:-.8rem 0 -.8rem -1rem;padding:0 .7rem 0 1rem;cursor:pointer}.sec-kutu input{width:22px;height:22px;accent-color:var(--gul)}
 .tanitim .ana{display:inline-block;position:relative;z-index:1}
 .diger{margin:0 0 1.2rem}.diger summary{cursor:pointer;font-weight:600;color:var(--gul);padding:.7rem 0}
+.insta .diger{margin:.6rem 0 0}.insta .diger p,.insta .diger ol{margin:0 0 .6rem;color:var(--soluk)}.insta .diger ol{padding-left:1.2rem}
 /* Yönetici sipariş tablosu */
 main:has(.genis){max-width:1640px;padding-inline:clamp(1rem,2vw,2rem)}
 .t-toplam{margin:0 0 0 auto;text-align:right}.t-toplam small{display:block;color:var(--soluk)}.bas>.t-toplam+.dugme{margin-left:.4rem}
