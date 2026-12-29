@@ -15,10 +15,11 @@ const ekranlar = u => [
   ['Kazancınızı görün', `Satışlarınızdan %${yuzde()} net kâr edersiniz, tutar sipariş vermeden önce ekranda yazar. Ay boyunca biriken tutar panelinizde durur.`, H`<h4>Siparişin özeti</h4><dl class="tel-ozet"><div><dt>Müşteriden alacağınız</dt><dd><u style="width:86%"></u></dd></div><div><dt>Bakiyenizden düşen</dt><dd><u style="width:${86 - 86 * yuzde() / 100}%"></u></dd></div><div class="kar"><dt>Sizin kazancınız</dt><dd><u style="width:${86 * yuzde() / 100}%"></u></dd></div></dl><p class="tel-son">Tutarları bayi hesabınız açılınca görürsünüz.</p>`],
 ];
 const SORULAR = [
-  ['Kimler başvurabilir?', 'Instagram’da kendi takipçisi olan herkes başvurabilir. Başvurunuzu inceler, uygun bulursak hesabınızı açarız.'],
+  ['Kimler başvurabilir?', 'Instagram, TikTok, YouTube ya da başka bir yerde kendi takipçisi olan herkes başvurabilir. Başvurunuzu inceler, uygun bulursak hesabınızı açarız.'],
   ['Ürün stoklamam gerekir mi?', 'Hayır. Ürünler bizim depomuzda durur, siparişi müşterinizin adresine biz göndeririz.'],
   ['Müşteriden parayı kim alır?', 'Siz alırsınız. Panelde bir bakiyeniz olur, sipariş verdikçe ürünün bayi tutarı bu bakiyeden düşer.'],
   ['Ne kadar kazanırım?', y => `Satışlarınızdan %${y} net kâr edersiniz. 1.000 ₺’lik bir üründe ${tlKisa(y * 1000)} size kalır. Sipariş vermeden önce kazancınız ekranda yazar.`],
+  ['Arkadaşımı davet edebilir miyim?', () => `Evet. Bayi olunca size özel bir davet bağlantınız olur. Arkadaşınızın sattığı her üründen %${ayar.davet_yuzde} kazanırsınız, arkadaşınızın kârı azalmaz.`],
   ['Pakette fiyat yazar mı?', 'Hayır. Pakete konan fişte yalnız ürün ve teslimat bilgisi yer alır.'],
 ];
 

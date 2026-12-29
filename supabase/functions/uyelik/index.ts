@@ -15,11 +15,12 @@ const sifreUygun = (s: unknown): s is string => typeof s === "string" && s.lengt
 
 const okuUye = (g: Record<string, unknown>) => ({
   ad: metin(g.ad, 120), eposta: metin(g.eposta, 160).toLowerCase(), telefon: metin(g.telefon, 11),
-  instagram: metin(g.instagram, 80).replace(/^@+/, ""), il: metin(g.il, 40), fatura: metin(g.fatura, 300),
+  instagram: metin(g.instagram, 80).replace(/^@+/, ""), tiktok: metin(g.tiktok, 80).replace(/^@+/, ""), diger_hesap: metin(g.diger_hesap, 160), il: metin(g.il, 40), fatura: metin(g.fatura, 300),
 });
 /** Üye bilgilerindeki sorunu döndürür; sorun yoksa boş metin. */
 async function kusur(u: ReturnType<typeof okuUye>) {
-  if (!u.ad || !u.instagram || !u.il) return "Zorunlu alanları doldurun.";
+  if (!u.ad || !u.il) return "Zorunlu alanları doldurun.";
+  if (!u.instagram && !u.tiktok && !u.diger_hesap) return "En az bir sosyal medya hesabınızı yazın.";
   if (!/^0[2-5]\d{9}$/.test(u.telefon)) return "Telefon numarasını kontrol edin.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.eposta)) return "E-posta adresi geçerli görünmüyor.";
   // Bu proje Yarımburgazspor sitesiyle ortak: oranın yönetici e-postaları burada kullanılamaz.
@@ -54,13 +55,15 @@ Deno.serve(async (req) => {
       const k = await kusur(u);
       if (k) return red(k);
       if (!sifreUygun(g.sifre)) return red("Şifre en az 8 karakter olmalı.");
+      const kod = metin(g.davet, 12).toUpperCase(); // arkadaş davet bağlantısı; geçersiz kod başvuruyu engellemez
+      const eden = /^[0-9A-F]{7}$/.test(kod) ? (await db.from("uyeler").select("id").eq("davet_kodu", kod).eq("rol", "bayi").eq("durum", "aktif").maybeSingle()).data?.id ?? null : null;
       const { data, error } = await db.auth.admin.createUser({ email: u.eposta, password: g.sifre, email_confirm: true });
       if (error) {
         if (error.code === "email_exists") return red(ekle ? "Bu e-posta zaten kayıtlı. Bayiler listesine bakın ya da başka bir e-posta yazın." : "Bu e-posta ile daha önce başvuru yapılmış.");
         if (error.code === "weak_password") return red("Şifre çok kolay. Daha güçlü bir şifre seçin.");
         throw error;
       }
-      const { error: e2 } = await db.from("uyeler").insert({ id: data.user.id, ...u, durum: ekle ? "aktif" : "bekliyor" });
+      const { error: e2 } = await db.from("uyeler").insert({ id: data.user.id, ...u, davet_eden: eden, durum: ekle ? "aktif" : "bekliyor" });
       if (e2) { await db.auth.admin.deleteUser(data.user.id); throw e2; }
       return yanit(ekle ? { tamam: true, id: data.user.id } : { tamam: true });
     }
