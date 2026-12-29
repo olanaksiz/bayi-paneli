@@ -147,8 +147,8 @@ const bayi = {
   async yeni(_, p0) {
     const sec = +p0.urun || 0, l = (await cek(sb.from('urunler').select('*').or('stok.is.null,stok.gt.0').order('kategori').order('ad'))).sort((a, b) => (b.id === sec) - (a.id === sec));
     if (!l.length) return { baslik: 'Sipariş oluştur', html: H`<h1>Sipariş oluştur</h1>${bos('Şu anda stokta ürün yok. Stok geldiğinde sipariş oluşturabilirsiniz.')}` };
-    return { baslik: 'Sipariş oluştur', html: H`<h1>Sipariş oluştur</h1><form data-form="yeni"><div class="siparis-duzen"><div><section class="kart"><h2>Ürünler</h2>${l.length > 6 && H`<input class="ara" type="search" data-ara=".satir" placeholder="Ürün ara" aria-label="Ürün ara">`}<div class="satirlar">${l.map(p => H`<div class="satir" data-id="${p.id}" data-fiyat="${bayiFiyat(p)}" data-satis="${p.onerilen}">${gorsel(p)}<span class="kim"><b>${p.ad}</b><small>${tl(bayiFiyat(p))}, satış ${tl(p.onerilen)}${p.stok > 0 && p.stok <= 5 && `, son ${p.stok} adet`}</small></span><span class="adet"><button type="button" data-d="-1" aria-label="${p.ad} azalt">−</button><input type="number" inputmode="numeric" value="${p.id === sec ? 1 : 0}" min="0" max="${p.stok ?? 999}" aria-label="${p.ad} adedi"><button type="button" data-d="1" aria-label="${p.ad} artır">+</button></span></div>`)}</div></section>
-    <section class="kart"><h2>Müşteri ve teslimat</h2>${alan('musteri', 'Müşteri adı soyadı', { zorunlu: 1, max: 120, oz: 'autocomplete="off"' })}${alan('telefon', 'Müşteri telefonu', { tip: 'tel', zorunlu: 1, oz: 'autocomplete="off" placeholder="05XX XXX XX XX"' })}<div class="iki">${ilSec()}${alan('ilce', 'İlçe', { zorunlu: 1, max: 60, oz: 'autocomplete="off"' })}</div>${alan('adres', 'Açık adres', { satir: 3, zorunlu: 1, ipucu: 'Mahalle, cadde, bina ve daire numarası' })}${alan('notu', 'Sipariş notu (isteğe bağlı)', { satir: 2 })}</section></div>
+    return { baslik: 'Sipariş oluştur', html: H`<h1>Sipariş oluştur</h1><form data-form="yeni"><div class="siparis-duzen"><div><section class="kart"><h2>Müşterinizin sepetine ekleyin</h2>${l.length > 6 && H`<input class="ara" type="search" data-ara=".vitrin article" placeholder="Ürün ara" aria-label="Ürün ara">`}<div class="vitrin" tabindex="0" role="group" aria-label="Ürünler">${l.map(p => H`<article data-urun="${p.id}">${gorsel(p)}<h3>${p.ad}</h3><p><b>${tl(p.onerilen)}</b><small>Bakiyeden ${tl(bayiFiyat(p))}</small></p><button class="dugme" type="button" data-ekle="${p.id}">Sepete ekle</button></article>`)}</div></section>
+    <section class="kart"><h2>Müşteri ve teslimat</h2><div class="sepet"><header><b data-t="kimin"></b><span data-t="ozet" aria-live="polite"></span></header><p class="sepet-bos">Sepet boş. Yukarıdan ürün ekleyin.</p><div class="satirlar">${l.map(p => H`<div class="satir" data-id="${p.id}" data-fiyat="${bayiFiyat(p)}" data-satis="${p.onerilen}" hidden>${gorsel(p)}<span class="kim"><b>${p.ad}</b><small>${tl(p.onerilen)}${p.stok > 0 && p.stok <= 5 && `, son ${p.stok} adet`}</small></span><span class="adet"><button type="button" data-d="-1" aria-label="${p.ad} azalt">−</button><input type="number" inputmode="numeric" value="${p.id === sec ? 1 : 0}" min="0" max="${p.stok ?? 999}" aria-label="${p.ad} adedi"><button type="button" data-d="1" aria-label="${p.ad} artır">+</button></span></div>`)}</div></div>${alan('musteri', 'Müşteri adı soyadı', { zorunlu: 1, max: 120, oz: 'autocomplete="off"' })}${alan('telefon', 'Müşteri telefonu', { tip: 'tel', zorunlu: 1, oz: 'autocomplete="off" placeholder="05XX XXX XX XX"' })}<div class="iki">${ilSec()}${alan('ilce', 'İlçe', { zorunlu: 1, max: 60, oz: 'autocomplete="off"' })}</div>${alan('adres', 'Açık adres', { satir: 3, zorunlu: 1, ipucu: 'Mahalle, cadde, bina ve daire numarası' })}${alan('notu', 'Sipariş notu (isteğe bağlı)', { satir: 2 })}</section></div>
     <aside class="kart toplam"><h2>Toplam</h2><dl><div><dt>Ürünler</dt><dd data-t="ara"></dd></div><div><dt>Kargo</dt><dd data-t="kargo"></dd></div><div class="top"><dt>Bakiyeden düşecek</dt><dd data-t="top"></dd></div><div><dt>Kalan bakiye</dt><dd data-t="kalan"></dd></div><div><dt>Müşteriden alacağınız</dt><dd data-t="satis"></dd></div><div class="kazanc"><dt>Sizin kazancınız</dt><dd data-t="kazanc"></dd></div></dl><p class="uyari" role="status" hidden></p>${dugme('Siparişi onayla')}</aside></div></form>`, kur: sepetKur };
   },
   async bakiye(_, p) {
@@ -287,19 +287,45 @@ function sepet() {
   const kargo = !ara || (sinir > 0 && ara >= sinir) ? 0 : +ayar.kargo_ucret;
   return { kalemler: k.map(({ urun, adet }) => ({ urun, adet })), ara, kargo, top: ara + kargo, satis: k.reduce((t, x) => t + x.satis * x.adet, 0) };
 }
+function ucur(resim, hedef) { // eklenen ürünün görseli vitrinden sepetteki yerine uçar
+  const kutu = hedef.querySelector('.gor'), a = resim.getBoundingClientRect(), b = kutu.getBoundingClientRect();
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches || !a.width) return;
+  const k = resim.cloneNode(true), dx = b.left + b.width / 2 - a.left - a.width / 2, dy = Math.min(b.top, innerHeight - 90) + b.height / 2 - a.top - a.height / 2, o = b.width / a.width;
+  k.classList.add('ucan'); k.style.cssText += `;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;
+  document.body.append(k); kutu.style.opacity = 0;
+  k.animate([{ transform: 'none' }, { transform: `translate(${dx * .4}px,${Math.min(0, dy) - 46}px) scale(.8) rotate(-7deg)`, offset: .38 }, { transform: `translate(${dx}px,${dy}px) scale(${o})` }], { duration: 620, easing: 'cubic-bezier(.45,.05,.4,1)' }).finished.catch(() => {}).then(() => {
+    k.remove(); kutu.style.opacity = '';
+    hedef.closest('.sepet')?.animate([{ transform: 'none' }, { transform: 'scale(1.018)' }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
+  });
+}
 function sepetKur() {
   const f = kok.querySelector('form'), t = a => f.querySelector(`[data-t=${a}]`);
-  const hesapla = () => {
+  const satirlar = f.querySelector('.satirlar');
+  const hesapla = yaziyor => {
     const s = sepet(), kalan = ben.bakiye - s.top, u = f.querySelector('.uyari');
     t('ara').textContent = tl(s.ara); t('kargo').textContent = s.kargo ? tl(s.kargo) : s.ara ? 'Ücretsiz' : tl(0); t('top').textContent = tl(s.top); t('kalan').textContent = tl(kalan); t('kazanc').textContent = tl(s.satis - s.ara); t('satis').textContent = tl(s.satis);
     u.textContent = kalan < 0 ? `Bakiyeniz ${tl(-kalan)} eksik. Önce bakiye yükleyin.` : s.ara && s.ara < +ayar.min_siparis ? `En düşük sipariş tutarı ${tl(+ayar.min_siparis)}.` : '';
     u.hidden = !u.textContent; f.querySelector('.ana-dugme').disabled = !s.ara || !!u.textContent;
-    f.querySelectorAll('.satir').forEach(x => x.classList.toggle('secili', +x.querySelector('input').value > 0));
+    let adet = 0;
+    f.querySelectorAll('.satir').forEach(x => {
+      const n = +x.querySelector('input').value, d = f.querySelector(`[data-ekle="${x.dataset.id}"]`); adet += n;
+      if (yaziyor !== true) x.hidden = !n; // adet silinip yeniden yazılırken satır kaybolmasın
+      d.textContent = n ? `Sepette: ${n}` : 'Sepete ekle'; d.classList.toggle('koyu', !n); d.disabled = n >= +x.querySelector('input').max;
+    });
+    t('ozet').textContent = adet ? `${adet} ürün, ${tl(s.satis)}` : ''; f.querySelector('.sepet-bos').hidden = adet > 0 || yaziyor === true;
   };
   const sinirla = i => { i.value = Math.min(+i.max, Math.max(0, Math.floor(+i.value || 0))); };
+  f.addEventListener('click', e => {
+    const b = e.target.closest('[data-ekle]'); if (!b) return;
+    const x = satirlar.querySelector(`[data-id="${b.dataset.ekle}"]`), i = x.querySelector('input');
+    if (x.hidden) satirlar.append(x);
+    i.value = +i.value + 1; sinirla(i); hesapla(); ucur(b.closest('article').querySelector('.gor'), x);
+  });
+  const kimin = () => { const ad = f.musteri.value.trim(); t('kimin').textContent = ad ? `${ad} için sepet` : 'Müşterinizin sepeti'; };
+  f.musteri.addEventListener('input', kimin); kimin();
   f.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const i = b.parentNode.querySelector('input'); i.value = +i.value + +b.dataset.d; sinirla(i); hesapla(); });
-  f.querySelector('.satirlar').addEventListener('input', hesapla);
-  f.querySelector('.satirlar').addEventListener('change', e => { sinirla(e.target); hesapla(); });
+  satirlar.addEventListener('input', () => hesapla(true));
+  satirlar.addEventListener('change', e => { sinirla(e.target); hesapla(); });
   hesapla();
 }
 
