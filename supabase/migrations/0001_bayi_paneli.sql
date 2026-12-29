@@ -92,7 +92,7 @@ create index on public.odemeler (uye, id desc);
 -- acik=true olan ayarları (firma adı, logo, telefon, koşullar) giriş yapmayanlar da görür.
 create table public.ayarlar (k text primary key check (length(k) <= 40), v text not null check (length(v) <= 50000), acik boolean not null default false);
 insert into public.ayarlar (k, v, acik) values
-  ('firma','Bayi Paneli',true), ('logo','',true), ('telefon','',true), ('kosullar','',true),
+  ('firma','Elyapa Kozmetik',true), ('logo','',true), ('telefon','',true), ('kosullar','',true),
   ('iban','',false), ('banka','',false), ('hesap_adi','',false),
   ('kargo_ucret','0',false), ('kargo_bedava','0',false), ('min_siparis','0',false);
 
