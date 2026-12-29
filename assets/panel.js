@@ -76,7 +76,7 @@ async function gorselYukle(dosya, kenar) { // tarayıcıda küçültür, konum g
 const S = { ev: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', kutu: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', ruj: '<path d="M9 12V7l5-3v8M7 12h9v8H7z"/>', cuzdan: '<path d="M4 7h15v12H4zM4 7l11-3v3M14 12h5v3h-5z"/>', kisi: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>', ayar: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>', bilgi: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.2"/>', gelen: '<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/>' };
 const simge = n => new Ham(`<svg viewBox="0 0 24 24" aria-hidden="true">${S[n]}</svg>`);
 const MENU = { bayi: [['panel', 'Panel', 'ev'], ['urunler', 'Ürünler', 'ruj'], ['siparisler', 'Siparişler', 'kutu'], ['bakiye', 'Bakiye', 'cuzdan'], ['bilgi', 'Bilgi', 'bilgi'], ['hesap', 'Hesabım', 'kisi']], yonetici: [['ozet', 'Özet', 'ev'], ['gelen', new Ham('Gelen<i> siparişler</i>'), 'gelen'], ['bayiler', 'Bayiler', 'kisi'], ['odemeler', 'Ödemeler', 'cuzdan'], ['stok', 'Ürünler', 'ruj'], ['ayarlar', 'Ayarlar', 'ayar']] };
-const AILE = { siparis: 'siparisler', kargo: 'siparisler', barkod: 'siparisler', yeni: 'siparisler', bayi: 'bayiler', duzenle: 'bayiler', urun: 'stok' };
+const AILE = { toplu: 'gelen', barkodlar: 'gelen', siparis: 'siparisler', kargo: 'siparisler', barkod: 'siparisler', yeni: 'siparisler', bayi: 'bayiler', duzenle: 'bayiler', urun: 'stok' };
 const marka = () => ayar.logo ? H`<img class="logo" src="${resim(ayar.logo)}" alt="${ayar.firma}">` : H`<img class="logo" src="assets/logo.png" alt="${ayar.firma}">`;
 const durum = (d, l = DURUM) => H`<span class="durum d-${d}">${l[d]}</span>`;
 const TON = ['#A96F81', '#D08A78', '#7D4356', '#C9A08E', '#D79AAA', '#8C5247', '#96638A', '#BC6F78'];
@@ -169,29 +169,38 @@ function secimKur(arama) {
 }
 /* ---------- Yönetici sipariş tablosu ---------- */
 const SIRA = { '': 'Sipariş tarihi (yeniden eskiye)', eski: 'Sipariş tarihi (eskiden yeniye)', tutar: 'Tutar (yüksekten düşüğe)' }, ADET = [20, 50, 100];
+const SEKME = { yeni: 'Yeni', islemde: 'İşleme alınanlar', hazirlaniyor: 'Hazırlanıyor', kargoda: 'Kargoda', teslim: 'Teslim edildi', iptal: 'İptal edildi' };
+const suz = (q, f) => { // "işleme alınan": kargo kodu oluşmuş, henüz kargoya verilmemiş sipariş. Sorguda kargolar(...) bulunmalı
+  q = q.eq('gizli_yonetici', false);
+  if (f.durum === 'islemde') q = q.in('durum', TAHTA).eq('kargolar.asama', 'hazir').not('kargolar', 'is', null);
+  else if (f.durum === 'hazirlaniyor') q = q.eq('durum', f.durum).eq('kargolar.asama', 'hazir').is('kargolar', null);
+  else if (f.durum) q = q.eq('durum', f.durum);
+  if (f.bayi) q = q.eq('bayi', f.bayi); return f.q ? siparisAra(q, f.q) : q;
+};
+const tur = o => TAHTA.includes(o.durum) && o.kargolar?.asama === 'hazir' ? 'islemde' : o.durum;
 const sayfaNo = (p, n, son) => son > 1 && H`<nav class="sayfa-no" aria-label="Sayfalar">${n > 1 && H`<a href="${link('siparisler', { ...p, n: n - 1 })}" aria-label="Önceki sayfa">‹</a>`}${[...new Set([1, n - 1, n, n + 1, son])].filter(x => x >= 1 && x <= son).map((x, i, l) => H`${i > 0 && x - l[i - 1] > 1 && H`<span>…</span>`}<a href="${link('siparisler', { ...p, n: x })}" ${x === n && new Ham('aria-current="page"')}>${x}</a>`)}${n < son && H`<a href="${link('siparisler', { ...p, n: n + 1 })}" aria-label="Sonraki sayfa">›</a>`}</nav>`;
 const tabloSatir = o => {
   const k = o.kargolar?.asama === 'hazir' && o.durum !== 'iptal' ? o.kargolar : null, acik = TAHTA.includes(o.durum), iptal = o.durum === 'iptal', no = k ? k.takip_no || k.barkod : o.takip_no, l = o.siparis_kalemleri;
-  return H`<tr class="${iptal && 'iptalli'}"><td class="t-sec"><label><input type="checkbox" value="${o.id}" data-durum="${o.durum}" aria-label="Sipariş #${o.id} seç"></label></td>
+  return H`<tr class="${iptal && 'iptalli'}"><td class="t-sec"><label><input type="checkbox" value="${o.id}" data-durum="${tur(o)}" aria-label="Sipariş #${o.id} seç"></label></td>
   <td class="t-no"><p><a class="no" href="#/siparis/${o.id}">#${o.id}</a><button type="button" class="kopya" data-kopya="${o.id}">Kopyala</button></p><p>Sipariş tarihi: <b>${zaman(o.tarih)}</b></p><p>Bayi: <a href="#/bayi/${o.uyeler.id}">${o.uyeler.ad}</a></p><p><button type="button" class="kopya" data-insta="${o.uyeler.id}" data-ad="${o.uyeler.ad}" data-ig="${o.uyeler.instagram}">@${igAd(o.uyeler.instagram) ?? o.uyeler.instagram}</button></p>${iptal && H`<p class="neden">${iptalBilgi(o, true)}${o.iptal_nedeni && H`<br>Neden: ${o.iptal_nedeni}`}</p>`}</td>
   <td data-b="Alıcı"><b>${o.musteri}</b><p>${o.ilce} / ${o.il}</p><p><a href="tel:${o.telefon}">${tel(o.telefon)}</a></p></td>
   <td class="t-urun" data-b="Ürünler">${l.slice(0, 3).map(u => H`<div><span class="t-gor">${gorsel(u.urunler ?? { id: 0 })}<i>${u.adet}</i></span><span><b>${u.ad}</b>${u.kod && H`<small>Ürün kodu: ${u.kod}</small>`}<small>Birim fiyat: ${tl(u.fiyat)}</small></span></div>`)}${l.length > 3 && H`<a href="#/siparis/${o.id}">${l.length - 3} ürün daha</a>`}</td>
   <td data-b="Kargo">${k?.firma || o.kargo_firma ? H`<b>${k?.firma || o.kargo_firma}</b>${no && H`<p>${no}</p><button type="button" class="kopya" data-kopya="${no}">Kopyala</button>`}` : H`<p>${iptal ? 'Kargo yok' : 'Henüz oluşturulmadı'}</p>`}</td>
   <td class="t-tutar" data-b="Tutar"><p>Satış tutarı</p><b>${tl(o.ara_toplam + o.kazanc)}</b><p>Bayi kârı: ${tl(o.kazanc)}</p>${o.kargo_ucreti > 0 && H`<p>Kargo: ${tl(o.kargo_ucreti)}</p>`}<p>${iptal ? 'İade edilen' : 'Bakiyeden düşen'}</p><b>${tl(o.toplam)}</b></td>
-  <td class="t-durum" data-b="Durum">${iptal ? damga() : durum(o.durum)}${k && acik ? H`<a class="dugme gul" href="#/barkod/${o.id}">Barkodu yazdır</a>` : acik ? H`<a class="dugme gul" href="#/kargo/${o.id}">Kargo oluştur</a>` : k ? H`<a class="dugme gul" href="${takipLinki(k)}" target="_blank" rel="noopener noreferrer">Kargo takip</a>` : false}
+  <td class="t-durum" data-b="Durum">${iptal ? damga() : k && acik ? H`<span class="durum d-hazirlaniyor">İşleme alındı</span>` : durum(o.durum)}${k && acik ? H`<a class="dugme gul" href="#/barkod/${o.id}">Barkodu yazdır</a>` : acik ? H`<a class="dugme gul" href="#/kargo/${o.id}">Kargo oluştur</a>` : k ? H`<a class="dugme gul" href="${takipLinki(k)}" target="_blank" rel="noopener noreferrer">Kargo takip</a>` : false}
     <details class="acilir"><summary>İşlemler</summary><div><a href="#/siparis/${o.id}">Sipariş ayrıntısı</a>${!iptal && H`<a href="#/fis/${o.id}">Paket fişi</a>`}${k && acik && H`<a href="${takipLinki(k)}" target="_blank" rel="noopener noreferrer">Kargo takip</a>`}${o.durum === 'yeni' && H`<form data-form="hazirla"><input type="hidden" name="no" value="${o.id}"><button>Hazırlamaya başla</button><p class="form-hata" role="alert" hidden></p></form>`}<button type="button" data-kopya="${`${o.musteri}\n${tel(o.telefon)}\n${o.adres}\n${o.ilce} / ${o.il}`}">Adresi kopyala</button>${acik && !k && H`<a class="kotu" href="#/siparis/${o.id}">İptal ve iade</a>`}</div></details></td></tr>`;
 };
 async function siparisTablosu(_, p) {
-  const k = ADET.includes(+p.k) ? +p.k : 20, n = Math.max(1, +p.n || 1), d = DURUM[p.durum] ? p.durum : '', s = SIRA[p.s] ? p.s : '', t = (p.q ?? '').replace(/[,()"\\%*:]/g, ' ').trim();
-  let q = sb.from('siparisler').select('*,uyeler(id,ad,instagram),siparis_kalemleri(id,ad,kod,adet,fiyat,urunler(id,gorsel)),kargolar(*)', { count: 'exact' }).eq('gizli_yonetici', false);
+  const k = ADET.includes(+p.k) ? +p.k : 20, n = Math.max(1, +p.n || 1), d = SEKME[p.durum] ? p.durum : '', s = SIRA[p.s] ? p.s : '', t = (p.q ?? '').replace(/[,()"\\%*:]/g, ' ').trim();
+  let q = sb.from('siparisler').select('*,uyeler(id,ad,instagram),siparis_kalemleri(id,ad,kod,adet,fiyat,urunler(id,gorsel)),kargolar(*)', { count: 'exact' });
   if (s === 'tutar') q = q.order('toplam', { ascending: false }); q = q.order('id', { ascending: s === 'eski' }).order('id', { referencedTable: 'siparis_kalemleri' }).range((n - 1) * k, n * k - 1);
-  if (d) q = q.eq('durum', d); if (p.bayi) q = q.eq('bayi', p.bayi); if (t) q = siparisAra(q, t);
+  q = suz(q, { durum: d, q: t, bayi: p.bayi });
   let iq = sb.from('siparisler').select('id').eq('durum', 'iptal').eq('gizli_yonetici', false).order('id', { ascending: false }).limit(1000); if (p.bayi) iq = iq.eq('bayi', p.bayi);
   const [{ data, count }, iptaller] = await Promise.all([al(q), cek(iq)]), f = { durum: d, q: t, bayi: p.bayi, s, k: k === 20 ? '' : k };
-  return { baslik: 'Siparişler', html: H`<div class="genis"><div class="bas"><h1>${d ? DURUM[d] + ' siparişler' : 'Tüm siparişler'}</h1><p class="t-toplam">Toplam <b>${count}</b> sipariş<small>Son güncelleme: ${zaman(Date.now())}</small></p><button class="dugme" type="button" data-csv>Excel ile indir</button></div>
-  ${aramaKutu('Müşteri, telefon, sipariş ya da takip no', t)}${sekme('siparisler', DURUM, d, { ...f, durum: undefined })}
-  <div class="t-arac"><details class="acilir toplu"><summary>Toplu işlemler</summary><div><button type="button" data-toplu="hazirla">Hazırlamaya başla</button><button type="button" data-toplu="excel">Seçilenleri Excel ile indir</button><button type="button" class="kotu" data-toplu="sil">İptalleri panelden sil</button></div></details>${iptaller.length > 0 && H`<button class="dugme tehlike" type="button" data-iptaller>İptallerin tamamını seç (${iptaller.length})</button>`}<label>Sırala <select data-git="s">${Object.entries(SIRA).map(([a, b]) => H`<option value="${a}" ${a === s && new Ham('selected')}>${b}</option>`)}</select></label><label class="t-sag">Her sayfada <select data-git="k">${ADET.map(a => H`<option value="${a}" ${a === k && new Ham('selected')}>${a} sipariş</option>`)}</select></label>${sayfaNo(f, n, Math.ceil(count / k))}</div>
-  <p class="t-secili" role="status" hidden></p>
+  return { baslik: 'Siparişler', html: H`<div class="genis"><div class="bas"><h1>${d ? SEKME[d] + (d === 'islemde' ? '' : ' siparişler') : 'Tüm siparişler'}</h1><p class="t-toplam">Toplam <b>${count}</b> sipariş<small>Son güncelleme: ${zaman(Date.now())}</small></p><button class="dugme" type="button" data-csv>Excel ile indir</button></div>
+  ${aramaKutu('Müşteri, telefon, sipariş ya da takip no', t)}${sekme('siparisler', SEKME, d, { ...f, durum: undefined })}
+  <div class="t-arac"><details class="acilir toplu"><summary>Toplu işlemler</summary><div><button type="button" data-toplu="hazirla">Yalnız hazırlanıyor yap</button><button type="button" data-toplu="excel">Seçilenleri Excel ile indir</button><button type="button" class="kotu" data-toplu="sil">İptalleri panelden sil</button></div></details>${count > 0 && H`<button class="dugme" type="button" data-tamami>Tamamını seç (${count})</button>`}${!d && !t && iptaller.length > 0 && H`<button class="dugme tehlike" type="button" data-iptaller>İptallerin tamamını seç (${iptaller.length})</button>`}<label>Sırala <select data-git="s">${Object.entries(SIRA).map(([a, b]) => H`<option value="${a}" ${a === s && new Ham('selected')}>${b}</option>`)}</select></label><label class="t-sag">Her sayfada <select data-git="k">${ADET.map(a => H`<option value="${a}" ${a === k && new Ham('selected')}>${a} sipariş</option>`)}</select></label>${sayfaNo(f, n, Math.ceil(count / k))}</div>
+  <div class="t-secili" hidden><b role="status"></b><button class="dugme gul" type="button" data-toplu="isle"></button><button class="dugme gul" type="button" data-toplu="yazdir"></button><button class="dugme" type="button" data-toplu="teslim"></button><button class="duz" type="button" data-birak>Seçimi bırak</button></div>
   ${data.length ? H`<table class="tablo"><thead><tr><th class="t-sec"><label><input type="checkbox" data-hepsi aria-label="Bu sayfadakilerin tamamını seç"></label></th><th>Sipariş bilgileri</th><th>Alıcı</th><th>Ürünler</th><th>Kargo</th><th>Tutar</th><th>Durum</th></tr></thead><tbody>${data.map(tabloSatir)}</tbody></table>${sayfaNo(f, n, Math.ceil(count / k))}` : bos(d || t || p.bayi ? 'Bu aramaya uyan sipariş yok.' : 'Henüz sipariş yok.')}</div>`,
     kur: () => tabloKur(f, iptaller.map(x => x.id)) };
 }
@@ -201,19 +210,30 @@ function tabloKur(f, iptaller) {
   const yenile = () => {
     kutu.forEach(k => { k.checked = secili.has(+k.value); k.closest('tr').classList.toggle('secili', k.checked); });
     const n = kutu.filter(k => k.checked).length; if (hepsi) { hepsi.checked = n > 0 && n === kutu.length; hepsi.indeterminate = n > 0 && n < kutu.length; }
-    bilgi.hidden = !secili.size; bilgi.textContent = `${secili.size} sipariş seçili. Toplu işlemler menüsünden devam edin.`; toplu.classList.toggle('kapali', !secili.size); if (!secili.size) toplu.open = false;
-    for (const [is, l, ad] of [['hazirla', say('yeni'), 'Hazırlamaya başla'], ['excel', [...secili.keys()], 'Seçilenleri Excel ile indir'], ['sil', say('iptal'), 'İptalleri panelden sil']]) { const b = toplu.querySelector(`[data-toplu=${is}]`); b.disabled = !l.length; b.textContent = l.length ? `${ad} (${l.length})` : ad; }
+    bilgi.hidden = !secili.size; bilgi.querySelector('b').textContent = `${secili.size} sipariş seçili`; toplu.classList.toggle('kapali', !secili.size); if (!secili.size) toplu.open = false;
+    for (const [is, l, ad] of [['hazirla', say('yeni'), 'Yalnız hazırlanıyor yap'], ['isle', say('yeni', 'hazirlaniyor'), 'İşleme al, kargo kodu oluştur'], ['yazdir', say('islemde'), 'Barkodları yazdır'], ['teslim', say('islemde'), 'Kargoya teslim ettim'], ['excel', [...secili.keys()], 'Seçilenleri Excel ile indir'], ['sil', say('iptal'), 'İptalleri panelden sil']]) { const b = g.querySelector(`[data-toplu=${is}]`); b.disabled = !l.length; if (b.closest('.t-secili')) b.hidden = !l.length; b.textContent = l.length ? `${ad} (${l.length})` : ad; }
   };
   const koy = (k, d) => d ? secili.set(+k.value, k.dataset.durum) : secili.delete(+k.value);
   kutu.forEach(k => k.addEventListener('change', () => { koy(k, k.checked); yenile(); }));
   hepsi?.addEventListener('change', () => { const d = hepsi.checked; if (!d) secili.clear(); else kutu.forEach(k => koy(k, true)); yenile(); });
   toplu.querySelector('summary').addEventListener('click', e => { if (!secili.size) e.preventDefault(); });
   g.querySelector('[data-iptaller]')?.addEventListener('click', () => { secili.clear(); iptaller.forEach(no => secili.set(no, 'iptal')); yenile(); toplu.open = true; });
+  g.querySelector('[data-tamami]')?.addEventListener('click', async e => { // öteki sayfalardakiler de seçilir
+    const b = e.currentTarget; b.disabled = true;
+    try { const l = await cek(suz(sb.from('siparisler').select('id,durum,kargolar(asama)'), f).order('id', { ascending: false }).limit(1000)); l.forEach(o => secili.set(o.id, tur(o))); yenile(); } catch (x) { bildir(x.message, 'hata'); bildirimGoster(); }
+    b.disabled = false;
+  });
+  g.querySelector('[data-birak]').addEventListener('click', () => { secili.clear(); yenile(); });
   g.querySelectorAll('[data-git]').forEach(x => x.addEventListener('change', () => { location.hash = link('siparisler', { ...f, [x.dataset.git]: x.value === '20' ? '' : x.value }); }));
   g.querySelector('[data-csv]').addEventListener('click', e => csvIndir(e.target, f));
-  toplu.addEventListener('click', async e => {
+  g.addEventListener('click', async e => {
     const b = e.target.closest('[data-toplu]'); if (!b) return; const is = b.dataset.toplu;
     if (is === 'excel') { await csvIndir(b, { ids: [...secili.keys()] }); return yenile(); }
+    if (is === 'isle' || is === 'yazdir') {
+      const l = is === 'isle' ? say('yeni', 'hazirlaniyor') : say('islemde'); if (l.length > TOPLU) { bildir(`Bir seferde en çok ${TOPLU} sipariş seçebilirsiniz.`, 'hata'); return bildirimGoster(); }
+      location.hash = link(is === 'isle' ? 'toplu' : 'barkodlar', { no: l.join() }); return;
+    }
+    if (is === 'teslim') return void await teslimEt(say('islemde'), b);
     const l = say(is === 'sil' ? 'iptal' : 'yeni');
     if (!confirm(is === 'sil' ? `İptal edilmiş ${l.length} sipariş panelinizden silinsin mi? Bakiye hareketleri değişmez.` : `${l.length} sipariş “Hazırlanıyor” yapılsın mı?`)) return;
     b.disabled = true;
@@ -221,6 +241,95 @@ function tabloKur(f, iptaller) {
     goster();
   });
   yenile();
+}
+/* ---------- Toplu kargo ---------- */
+const TOPLU = 100, noListe = p => [...new Set((p.no ?? '').split(',').map(Number))].filter(n => Number.isSafeInteger(n) && n > 0).slice(0, TOPLU);
+const ayniAnda = async (l, n, f) => { const k = [...l]; await Promise.all(Array.from({ length: n }, async () => { while (k.length) await f(k.shift()); })); };
+async function teslimEt(l, b) {
+  if (!l.length || !confirm(`${l.length} sipariş kargoya teslim edildi olarak işaretlensin mi? Bayiler siparişlerini “Kargoda” görür.`)) return;
+  b.disabled = true; let n = 0;
+  try { for (const o of await cek(sb.from('siparisler').select('id,kargo_firma,takip_no').in('id', l).in('durum', TAHTA))) { await islem('siparis_guncelle', { p_id: o.id, p_durum: 'kargoda', p_kargo: o.kargo_firma, p_takip: o.takip_no }); n++; } bildir(`${n} sipariş kargoda.`); }
+  catch (x) { bildir(`${n} sipariş işaretlendi, kalanlar işaretlenemedi: ${x.message}`, 'hata'); }
+  if (adres().yol === 'siparisler') goster(); else git('siparisler?durum=kargoda');
+}
+async function topluIsle(_, p) {
+  const no = noListe(p), l = no.length ? await cek(sb.from('siparisler').select('id,durum,musteri,il,ilce,siparis_kalemleri(ad,adet),kargolar(asama)').in('id', no).order('id')) : [];
+  const acik = l.filter(o => ['yeni', 'hazirlaniyor'].includes(tur(o)));
+  if (!acik.length) return { baslik: 'İşleme al', html: H`<h1>İşleme al</h1>${bos('Seçtiğiniz siparişlerin hepsi zaten işleme alınmış.')}<a class="dugme koyu" href="#/siparisler?durum=islemde">İşleme alınanlara git</a>` };
+  if (!ayar.geliver) return { baslik: 'Geliver’i bağlayın', html: H`<h1>Önce Geliver’i bağlayın</h1>${geliverForm()}` };
+  const olcu = 'inputmode="decimal"';
+  return { baslik: 'İşleme al', html: H`<h1>${acik.length} siparişi işleme al</h1><form class="kart t-paket"><h2>Paket ölçüsü (hepsi için)</h2><div>${alan('en', 'En (cm)', { deger: ayar.paket_en, zorunlu: 1, max: 6, oz: olcu })}${alan('boy', 'Boy (cm)', { deger: ayar.paket_boy, zorunlu: 1, max: 6, oz: olcu })}${alan('yuk', 'Yükseklik (cm)', { deger: ayar.paket_yuk, zorunlu: 1, max: 6, oz: olcu })}${alan('kg', 'Ağırlık (kg)', { deger: ayar.paket_kg, zorunlu: 1, max: 6, oz: olcu })}<button class="dugme">Fiyatları yenile</button></div></form>
+    <ul class="liste t-is">${acik.map(o => H`<li data-no="${o.id}"><span class="no">#${o.id}</span><span class="kim"><b>${o.musteri}</b><small>${o.ilce} / ${o.il}</small><small>${o.siparis_kalemleri.map(k => `${k.ad} ×${k.adet}`).join(', ')}</small></span><span class="t-sonuc" aria-live="polite">Sırada</span></li>`)}</ul>
+    <div class="t-alt"><p aria-live="polite"></p><button class="dugme gul" type="button" data-al disabled>Kargo kodlarını oluştur</button></div>`, kur: () => topluKur(acik) };
+}
+function topluKur(l) {
+  const f = kok.querySelector('.t-paket'), alt = kok.querySelector('.t-alt'), bilgi = alt.querySelector('p'), al = alt.querySelector('[data-al]'), d = new Map(l.map(o => [o.id, { o, hal: 'sirada' }])), ilceler = {}; let is = 0, aliyor = false;
+  const yer = x => kok.querySelector(`.t-is [data-no="${x.o.id}"] .t-sonuc`);
+  const ciz = x => {
+    const y = yer(x); if (!y) return; y.className = 't-sonuc h-' + x.hal;
+    y.innerHTML = yaz(x.hal === 'fiyat' ? H`<select aria-label="Sipariş #${x.o.id} kargo firması" ${aliyor && new Ham('disabled')}>${x.teklifler.map(t => H`<option value="${t.id}" ${t === x.sec && new Ham('selected')}>${t.ad}: ${tl(t.tutar)}</option>`)}</select>${x.baska && H`<small>${ayar.kargo_firma} fiyat vermedi, en uygunu seçildi.</small>`}`
+      : x.hal === 'ilce' ? H`<select data-ilce aria-label="Sipariş #${x.o.id} ilçesi"><option value="">İlçeyi seçin</option>${x.ilceler.map(i => H`<option>${i}</option>`)}</select><small>Bayi ilçeyi “${x.o.ilce}” yazmış, Geliver’de yok.</small>`
+      : x.hal === 'hata' ? H`<b>${x.hata}</b><button type="button" class="kopya" data-yeniden>Yeniden dene</button>` : x.hal === 'bitti' ? H`<b>Kargo kodu oluştu</b>` : { sirada: 'Sırada', soruyor: 'Fiyat alınıyor…', aliyor: 'Kargo kodu oluşturuluyor…' }[x.hal]);
+  };
+  const topla = () => {
+    const h = n => [...d.values()].filter(x => x.hal === n), hz = h('fiyat'), bt = h('bitti'), bek = h('sirada').length + h('soruyor').length, sorun = h('hata').length + h('ilce').length, tutar = hz.reduce((t, x) => t + x.sec.tutar, 0);
+    bilgi.innerHTML = yaz(aliyor ? H`Kargo kodları oluşturuluyor: <b>${bt.length} / ${d.size - sorun}</b>. Bu sayfayı kapatmayın.` : bek ? H`Fiyatlar alınıyor: <b>${d.size - bek} / ${d.size}</b>` : H`${bt.length > 0 && H`<b>${bt.length} siparişin kargo kodu hazır.</b> `}${hz.length > 0 && H`${hz.length} sipariş, toplam <b>${tl(tutar)}</b> Geliver bakiyenizden düşecek. `}${sorun > 0 && H`${sorun} siparişte düzeltme gerekiyor.`}`);
+    al.disabled = aliyor || bek > 0 || !hz.length; al.hidden = !aliyor && !bek && !hz.length; al.textContent = hz.length ? `Kargo kodlarını oluştur (${hz.length})` : 'Kargo kodlarını oluştur';
+    let y = alt.querySelector('.t-bitti'); if (bt.length && !aliyor) { if (!y) { y = document.createElement('div'); y.className = 't-bitti'; alt.append(y); } y.innerHTML = yaz(H`<a class="dugme gul" href="${link('barkodlar', { no: bt.map(x => x.o.id).join() })}">Barkodları yazdır (${bt.length})</a><a class="dugme" href="#/siparisler?durum=islemde">İşleme alınanlar</a>`); }
+  };
+  const koy = (x, y) => { Object.assign(x, y); ciz(x); topla(); };
+  const sor = async (x, no) => {
+    if (no !== is || !f.isConnected) return; koy(x, { hal: 'soruyor' });
+    try {
+      if (!x.ilce) { const h = await (ilceler[x.o.il + '|' + x.o.ilce] ??= kargo({ is: 'hazirla', siparis: x.o.id }).catch(e => { delete ilceler[x.o.il + '|' + x.o.ilce]; throw e; })); if (no !== is) return; if (!h.ilce) return koy(x, { hal: 'ilce', ilceler: h.ilceler }); x.ilce = h.ilce; }
+      const r = await kargo({ is: 'teklif', siparis: x.o.id, ilce: x.ilce, ...Object.fromEntries(new FormData(f)) }); if (no !== is) return;
+      if (r.hazir) return koy(x, { hal: 'bitti' });
+      const v = r.teklifler.find(t => ayar.kargo_firma && t.ad.startsWith(ayar.kargo_firma)); koy(x, { hal: 'fiyat', gonderi: r.gonderi, teklifler: r.teklifler, sec: v ?? r.teklifler[0], baska: !!ayar.kargo_firma && !v });
+    } catch (e) { if (no === is) koy(x, { hal: 'hata', hata: e instanceof Hata ? e.message : 'Fiyat alınamadı.' }); }
+  };
+  const hepsineSor = () => { const no = ++is, k = [...d.values()].filter(x => x.hal !== 'bitti'); k.forEach(x => { x.hal = 'sirada'; ciz(x); }); topla(); ayniAnda(k, 3, x => sor(x, no)); };
+  f.addEventListener('submit', e => { e.preventDefault(); if (!aliyor) hepsineSor(); });
+  f.addEventListener('input', () => { if (aliyor) return; is++; d.forEach(x => { if (x.hal !== 'bitti') { x.hal = 'sirada'; ciz(x); } }); bilgi.textContent = 'Ölçü değişti. Fiyatları yenileyin.'; al.disabled = true; });
+  const liste = kok.querySelector('.t-is');
+  liste.addEventListener('change', e => { const x = d.get(+e.target.closest('[data-no]').dataset.no); if ('ilce' in e.target.dataset) { x.ilce = e.target.value; if (x.ilce) sor(x, is); } else { x.sec = x.teklifler.find(t => t.id === e.target.value); x.baska = false; topla(); } });
+  liste.addEventListener('click', e => { if (e.target.closest('[data-yeniden]') && !aliyor) sor(d.get(+e.target.closest('[data-no]').dataset.no), is); });
+  al.addEventListener('click', async () => {
+    const k = [...d.values()].filter(x => x.hal === 'fiyat'), tutar = k.reduce((t, x) => t + x.sec.tutar, 0); let bakiyeBitti = '';
+    if (!confirm(`${k.length} sipariş için kargo kodu oluşturulsun mu? Geliver bakiyenizden toplam ${tl(tutar)} düşer.`)) return;
+    aliyor = true; const uyar = e => e.preventDefault(); addEventListener('beforeunload', uyar); f.querySelector('button').disabled = true; k.forEach(ciz); topla();
+    await ayniAnda(k, 2, async x => {
+      if (bakiyeBitti) return koy(x, { hal: 'hata', hata: bakiyeBitti });
+      koy(x, { hal: 'aliyor' });
+      try { await kargo({ is: 'al', siparis: x.o.id, gonderi: x.gonderi, teklif: x.sec.id }); koy(x, { hal: 'bitti' }); }
+      catch (e) { const m = e instanceof Hata ? e.message : 'Kargo oluşturulamadı.'; if (m.startsWith('Geliver bakiyeniz')) bakiyeBitti = m; koy(x, { hal: 'hata', hata: m }); }
+    });
+    aliyor = false; removeEventListener('beforeunload', uyar); f.querySelector('button').disabled = false; topla();
+    if (f.isConnected) sayaclar(); else { bildir(`${k.filter(x => x.hal === 'bitti').length} siparişin kargo kodu oluşturuldu.`); bildirimGoster(true); }
+  });
+  hepsineSor();
+}
+const pdfYazdir = (c, u) => { if (matchMedia('(pointer:coarse)').matches) return void open(u); try { c.contentWindow.focus(); c.contentWindow.print(); } catch { open(u); } }; // telefonda gömülü PDF yazdırılamaz, ayrı sekmede açılır
+let pdfHazir;
+async function barkodlar(_, p) {
+  const no = noListe(p), l = (no.length ? await cek(sb.from('siparisler').select('id,durum,musteri,il,ilce,siparis_kalemleri(ad,adet),kargolar(asama,firma,takip_no,barkod)').in('id', no).order('id')) : []).filter(o => tur(o) === 'islemde');
+  const urun = o => o.siparis_kalemleri.map(k => `${k.ad} ×${k.adet}`).sort().join(', '); l.sort((a, b) => urun(a).localeCompare(urun(b), 'tr') || a.id - b.id); // aynı ürünün barkodları art arda çıkar
+  if (!l.length) return { baslik: 'Barkodlar', html: H`<h1>Barkodlar</h1>${bos('Yazdırılacak barkod yok. Önce siparişleri işleme alın.')}<a href="#/siparisler">Siparişlere dön</a>` };
+  return { baslik: 'Barkodlar', html: H`<div class="bas"><h1>${l.length} kargo barkodu</h1><div class="kargo-dug sag"><button class="dugme gul" type="button" data-hepsini-yazdir disabled>Tamamını yazdır</button><a class="dugme" data-indir hidden download="barkodlar-${bugun()}.pdf">PDF indir</a><button class="dugme" type="button" data-teslim>Hepsini kargoya teslim ettim</button></div></div>
+    <p class="t-durumu" role="status">Barkodlar hazırlanıyor: 0 / ${l.length}</p><iframe class="barkod" title="Kargo barkodları" hidden></iframe><h2>Paket sırası</h2><p class="yardim">Barkodlar bu sırayla çıkar. Aynı ürünler art arda gelir.</p><ol class="t-sira">${l.map(o => H`<li data-no="${o.id}"><a href="#/siparis/${o.id}">#${o.id}</a> <b>${o.musteri}</b>, ${o.ilce} / ${o.il}<small>${urun(o)}</small></li>`)}</ol><p><a href="#/siparisler?durum=islemde">İşleme alınanlara dön</a></p>`, kur: () => barkodlarKur(l) };
+}
+async function barkodlarKur(l) {
+  const q = s => kok.querySelector(s), c = q('.barkod'), durumu = q('.t-durumu'), b = q('[data-hepsini-yazdir]'), i = q('[data-indir]');
+  q('[data-teslim]').addEventListener('click', e => teslimEt(l.map(o => o.id), e.target));
+  try {
+    if (!window.PDFLib) await (pdfHazir ??= yukle('script', { src: 'assets/pdf-lib.js?v=1' }).catch(e => { pdfHazir = null; throw e; }));
+    const dosya = new Map(), hata = []; let n = 0;
+    await ayniAnda(l, 4, async o => { if (!c.isConnected) return; try { dosya.set(o.id, await PDFLib.PDFDocument.load(await (await kargo({ is: 'etiket', siparis: o.id })).arrayBuffer(), { ignoreEncryption: true })); } catch (e) { hata.push(o.id); const s = q(`.t-sira [data-no="${o.id}"]`); s?.insertAdjacentHTML('beforeend', yaz(H`<small class="neden">${e instanceof Hata ? e.message : 'Barkod okunamadı.'}</small>`)); } durumu.textContent = `Barkodlar hazırlanıyor: ${++n} / ${l.length}`; });
+    if (!c.isConnected) return; if (!dosya.size) { durumu.textContent = 'Barkodlar alınamadı. Biraz sonra sayfayı yenileyin.'; return; }
+    const t = await PDFLib.PDFDocument.create(); for (const o of l) { const d = dosya.get(o.id); if (d) (await t.copyPages(d, d.getPageIndices())).forEach(s => t.addPage(s)); }
+    const u = URL.createObjectURL(new Blob([await t.save()], { type: 'application/pdf' }));
+    c.src = u + '#toolbar=0&navpanes=0&view=Fit'; c.hidden = false; i.href = u; i.hidden = false; b.disabled = false; b.textContent = `Tamamını yazdır (${dosya.size})`; b.addEventListener('click', () => pdfYazdir(c, u));
+    durumu.textContent = hata.length ? `${dosya.size} barkod hazır, ${hata.length} barkod alınamadı. Aşağıda kırmızıyla yazıyor.` : `${dosya.size} barkod hazır.`;
+  } catch (e) { durumu.textContent = e instanceof Hata ? e.message : 'Barkodlar birleştirilemedi. Biraz sonra yeniden deneyin.'; }
 }
 /* ---------- Kargo takibi ---------- */
 const KARGO = { information_received: 'Kargo kaydı oluşturuldu', package_accepted: 'Kargo şubeye teslim edildi', package_departed: 'Yolda', package_processing: 'Aktarma merkezinde', delivery_scheduled: 'Alıcının şubesinde', out_for_delivery: 'Dağıtımda', package_damaged: 'Paket hasarlı', package_forwarded_to_another_carrier: 'Aracı firmaya verildi', delivery_rescheduled: 'Dağıtım zamanı değişti', delivered: 'Teslim edildi', package_lost: 'Paket kayıp', package_undeliverable: 'Teslim edilemiyor', return_to_sender: 'Gönderene geri dönüyor' };
@@ -347,9 +456,9 @@ const yonetici = {
   async gelen() {
     const [l, b, ip] = await Promise.all([cek(sb.from('siparisler').select('*,uyeler(id,ad,instagram),siparis_kalemleri(id,ad,adet,urunler(id,gorsel)),kargolar(*)').in('durum', TAHTA).order('id').order('id', { referencedTable: 'siparis_kalemleri' }).limit(100)), cek(sb.from('siparisler').select('toplam').neq('durum', 'iptal').gte('tarih', new Date(bugun() + 'T00:00:00+03:00').toISOString())), cek(sb.from('siparisler').select('*,uyeler(ad)').eq('durum', 'iptal').eq('gizli_yonetici', false).gte('iptal_tarihi', new Date(Date.now() - 864e5).toISOString()).order('iptal_tarihi', { ascending: false }).limit(20))]);
     const eski = gorulen, grup = d => l.filter(o => o.durum === d), y = grup('yeni').reverse(), h = grup('hazirlaniyor'); gorulen = new Set([...(eski ?? []), ...l.map(o => o.id)]);
-    const kart = o => tahtaKart(o, eski && !eski.has(o.id)), ses = hatirla('ses') !== '0', son = y[0] ?? h[0];
+    const kart = o => tahtaKart(o, eski && !eski.has(o.id)), ses = hatirla('ses') !== '0', son = y[0] ?? h[0], isle = l.filter(o => tur(o) !== 'islemde').slice(0, TOPLU), islemde = l.filter(o => tur(o) === 'islemde').length;
     return { baslik: 'Gelen siparişler', imza: 'i' + imza(l), idler: l.map(o => o.id), html: H`<section class="canli"><div class="canli-sol"><p class="nabiz">Canlı</p><h1><strong>${y.length}</strong> yeni sipariş</h1></div><dl><div><dt>Hazırlanan</dt><dd>${h.length}</dd></div><div><dt>Bugün gelen</dt><dd>${b.length}</dd></div><div><dt>Bugünkü tutar</dt><dd>${tl(b.reduce((t, x) => t + x.toplam, 0))}</dd></div></dl></section>
-    <div class="bas tahta-ust"><button class="dugme" type="button" data-ses aria-pressed="${ses}">${ses ? 'Ses açık' : 'Ses kapalı'}</button><a class="dugme" href="#/siparisler">Tüm siparişler</a></div><button class="tazele" type="button" data-yenile-tahta hidden>Liste değişti, göstermek için dokunun</button>
+    <div class="bas tahta-ust"><button class="dugme" type="button" data-ses aria-pressed="${ses}">${ses ? 'Ses açık' : 'Ses kapalı'}</button>${isle.length > 0 && H`<a class="dugme gul" href="${link('toplu', { no: isle.map(o => o.id).join() })}">Hepsini işleme al (${isle.length})</a>`}${islemde > 0 && H`<a class="dugme" href="#/siparisler?durum=islemde">İşleme alınanlar (${islemde})</a>`}<a class="dugme" href="#/siparisler">Tüm siparişler</a></div><button class="tazele" type="button" data-yenile-tahta hidden>Liste değişti, göstermek için dokunun</button>
     <div class="yanli"><div class="tahta"><section><h2>Yeni <span>${y.length}</span></h2>${y.length ? y.map(kart) : bos('Yeni sipariş yok. Sipariş geldiğinde burada kendiliğinden belirir.')}</section><section><h2>Hazırlanıyor <span>${h.length}</span></h2>${h.length ? h.map(kart) : bos('Hazırlamaya başladığınız siparişler buraya geçer.')}</section></div>${son && H`<aside class="insta-yan">${igKart(son.uyeler, 'Son siparişi veren')}</aside>`}</div>${ip.length > 0 && H`<div class="bas"><h2>Son 24 saatte iptal edilenler</h2><a href="#/siparisler?durum=iptal">Seç ve sil</a></div>${siparisListesi(ip, true)}`}<datalist id="kargolar">${KARGOLAR.map(x => H`<option value="${x}">`)}</datalist>` };
   },
   async ozet() {
@@ -357,14 +466,13 @@ const yonetici = {
     const is = [[o.yeni, 'yeni sipariş', '#/gelen'], [o.odeme, 'ödeme bildirimi', '#/odemeler'], [o.basvuru, 'bayilik başvurusu', '#/bayiler?durum=bekliyor']].filter(x => x[0]);
     return { baslik: 'Özet', html: H`<h1>Özet</h1>${is.length ? H`<section class="bekleyen"><h2>Sizi bekleyenler</h2>${is.map(([n, a, u]) => H`<a href="${u}"><strong>${n}</strong>${a}</a>`)}</section>` : bos('Bekleyen iş yok. Yeni sipariş, ödeme ve başvurular burada görünür.')}<dl class="ozet"><div><dt>Bu ay sipariş</dt><dd>${o.ay_adet}</dd></div><div><dt>Bu ay bayi cirosu</dt><dd>${tl(o.ay_ciro)}</dd></div><div><dt>Bayilerin toplam bakiyesi</dt><dd>${tl(o.bakiyeler)}</dd></div></dl><h2>Gönderilecek siparişler</h2>${l.length ? siparisListesi(l, true) : bos('Gönderilecek sipariş yok.')}${az.length > 0 && H`<h2>Stoğu azalan ürünler</h2><ul class="liste">${az.map(p => H`<li><a href="#/urun/${p.id}">${gorsel(p)}<span class="kim"><b>${p.ad}</b></span><span class="durum ${p.stok ? 'd-yeni' : 'd-iptal'}">${p.stok ? p.stok + ' adet' : 'Tükendi'}</span></a></li>`)}</ul>`}` };
   },
-  siparisler: siparisTablosu, siparis, hesap,
+  siparisler: siparisTablosu, siparis, hesap, toplu: topluIsle, barkodlar,
   async barkod(id) {
     const o = await siparisAl(id); if (!o) return yokSayfa();
     if (o.kargolar?.asama !== 'hazir') return siparis(id);
     const k = o.kargolar, u = URL.createObjectURL(new Blob([await kargo({ is: 'etiket', siparis: +id })], { type: 'application/pdf' }));
     return { baslik: `Barkod #${id}`, html: H`<div class="bas"><h1>Kargo barkodu</h1><div class="kargo-dug sag"><button class="dugme koyu" type="button" data-barkod>Barkodu yazdır</button><a class="dugme" href="${u}" download="barkod-${id}.pdf">PDF indir</a></div></div><p>${k.firma} <b>${k.takip_no || k.barkod}</b>, sipariş #${id}: ${o.musteri}, ${o.ilce} / ${o.il}</p><iframe class="barkod" src="${u}#toolbar=0&navpanes=0&view=Fit" title="Kargo barkodu"></iframe><p><a href="#/siparis/${id}">Siparişe dön</a></p>`,
-      kur: () => kok.querySelector('[data-barkod]').addEventListener('click', () => { // telefonda gömülü PDF yazdırılamaz, ayrı sekmede açılır
-        const c = kok.querySelector('.barkod'); if (matchMedia('(pointer:coarse)').matches) return void open(u); try { c.contentWindow.focus(); c.contentWindow.print(); } catch { open(u); } }) };
+      kur: () => kok.querySelector('[data-barkod]').addEventListener('click', () => pdfYazdir(kok.querySelector('.barkod'), u)) };
   },
   async kargo(id) {
     const o = await siparisAl(id); if (!o) return yokSayfa();
@@ -566,8 +674,8 @@ async function csvIndir(b, f) {
   try {
     const s = [['Sipariş', 'Tarih', 'Durum', 'Bayi', 'Müşteri', 'Telefon', 'E-posta', 'İl', 'İlçe', 'Adres', 'Ürünler', 'Toplam', 'Kargo firması', 'Takip no', 'Not', 'İptal eden', 'İptal nedeni']];
     for (let n = 0; ; n += 500) {
-      let q = sb.from('siparisler').select('*,uyeler(ad),siparis_kalemleri(ad,adet)').eq(gizli(), false).order('id', { ascending: false }).range(n, n + 499);
-      if (f.durum) q = q.eq('durum', f.durum); if (f.bayi) q = q.eq('bayi', f.bayi); if (f.q) q = siparisAra(q, f.q); if (f.ids) q = q.in('id', f.ids);
+      let q = sb.from('siparisler').select('*,uyeler(ad),siparis_kalemleri(ad,adet),kargolar(asama)').order('id', { ascending: false }).range(n, n + 499);
+      q = f.ids ? q.in('id', f.ids) : suz(q, f);
       const l = await cek(q);
       for (const o of l) s.push([o.id, zaman(o.tarih), DURUM[o.durum], o.uyeler.ad, o.musteri, tel(o.telefon), o.eposta, o.il, o.ilce, o.adres, o.siparis_kalemleri.map(k => `${k.adet} x ${k.ad}`).join(', '), tlYaz(o.toplam), o.kargo_firma, o.takip_no, o.notu, { bayi: 'Bayi', yonetici: 'Elyapa' }[o.iptal_eden] ?? '', o.iptal_nedeni]);
       if (l.length < 500) break;
