@@ -1,4 +1,4 @@
-// Bayilik başvurusu, yöneticinin bayi eklemesi ve şifre yenilemesi. Kimlik denetimi burada yapılır.
+// Bayilik başvurusu, yöneticinin bayi eklemesi, düzenlemesi ve şifre yenilemesi. Kimlik denetimi burada yapılır.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -12,6 +12,21 @@ const yanit = (g: unknown, s = 200) => new Response(JSON.stringify(g), { status:
 const red = (m: string) => yanit({ hata: m });
 const metin = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const sifreUygun = (s: unknown): s is string => typeof s === "string" && s.length >= 8 && new TextEncoder().encode(s).length <= 72;
+
+const okuUye = (g: Record<string, unknown>) => ({
+  ad: metin(g.ad, 120), eposta: metin(g.eposta, 160).toLowerCase(), telefon: metin(g.telefon, 11),
+  instagram: metin(g.instagram, 80).replace(/^@+/, ""), il: metin(g.il, 40), fatura: metin(g.fatura, 300),
+});
+/** Üye bilgilerindeki sorunu döndürür; sorun yoksa boş metin. */
+async function kusur(u: ReturnType<typeof okuUye>) {
+  if (!u.ad || !u.instagram || !u.il) return "Zorunlu alanları doldurun.";
+  if (!/^0[2-5]\d{9}$/.test(u.telefon)) return "Telefon numarasını kontrol edin.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.eposta)) return "E-posta adresi geçerli görünmüyor.";
+  // Bu proje Yarımburgazspor sitesiyle ortak: oranın yönetici e-postaları burada kullanılamaz.
+  const { data, error } = await db.from("sohbet_yoneticiler").select("eposta").eq("eposta", u.eposta);
+  if (error) throw error;
+  return data.length ? "Bu e-posta kullanılamaz. Başka bir e-posta kullanın." : "";
+}
 
 async function yoneticiMi(req: Request) {
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
@@ -35,18 +50,10 @@ Deno.serve(async (req) => {
         if (e0) throw e0;
         if (!izin) return red("Çok fazla deneme yapıldı. 15 dakika sonra yeniden deneyin.");
       }
-      const u = {
-        ad: metin(g.ad, 120), eposta: metin(g.eposta, 160).toLowerCase(), telefon: metin(g.telefon, 11),
-        instagram: metin(g.instagram, 80).replace(/^@+/, ""), il: metin(g.il, 40), hakkinda: metin(g.hakkinda, 500), fatura: metin(g.fatura, 300),
-      };
-      if (!u.ad || !u.instagram || !u.il) return red("Zorunlu alanları doldurun.");
-      if (!/^0[2-5]\d{9}$/.test(u.telefon)) return red("Telefon numarasını kontrol edin.");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.eposta)) return red("E-posta adresi geçerli görünmüyor.");
+      const u = { ...okuUye(g), hakkinda: metin(g.hakkinda, 500) };
+      const k = await kusur(u);
+      if (k) return red(k);
       if (!sifreUygun(g.sifre)) return red("Şifre en az 8 karakter olmalı.");
-      // Bu proje Yarımburgazspor sitesiyle ortak: oranın yönetici e-postaları başvuruyla alınamaz.
-      const { data: ayrilmis, error: e1 } = await db.from("sohbet_yoneticiler").select("eposta").eq("eposta", u.eposta);
-      if (e1) throw e1;
-      if (ayrilmis.length) return red("Bu e-posta kullanılamaz. Başka bir e-posta kullanın.");
       const { data, error } = await db.auth.admin.createUser({ email: u.eposta, password: g.sifre, email_confirm: true });
       if (error) {
         if (error.code === "email_exists") return red(ekle ? "Bu e-posta zaten kayıtlı. Bayiler listesine bakın ya da başka bir e-posta yazın." : "Bu e-posta ile daha önce başvuru yapılmış.");
@@ -56,6 +63,25 @@ Deno.serve(async (req) => {
       const { error: e2 } = await db.from("uyeler").insert({ id: data.user.id, ...u, durum: ekle ? "aktif" : "bekliyor" });
       if (e2) { await db.auth.admin.deleteUser(data.user.id); throw e2; }
       return yanit(ekle ? { tamam: true, id: data.user.id } : { tamam: true });
+    }
+    if (g.is === "bayiDuzenle") {
+      if (!await yoneticiMi(req)) return red("Bu işlem için yetkiniz yok.");
+      const { data: hedef } = await db.from("uyeler").select("id,rol,eposta").eq("id", metin(g.uye, 36)).maybeSingle();
+      if (hedef?.rol !== "bayi") return red("Yalnız bayi bilgileri düzenlenebilir.");
+      const u = okuUye(g), k = await kusur(u);
+      if (k) return red(k);
+      const degisti = u.eposta !== hedef.eposta;
+      if (degisti) {
+        const { error } = await db.auth.admin.updateUserById(hedef.id, { email: u.eposta, email_confirm: true });
+        if (error?.code === "email_exists") return red("Bu e-posta başka bir hesapta kayıtlı.");
+        if (error) throw error;
+      }
+      const { error } = await db.from("uyeler").update(u).eq("id", hedef.id);
+      if (error) {
+        if (degisti) await db.auth.admin.updateUserById(hedef.id, { email: hedef.eposta, email_confirm: true });
+        throw error;
+      }
+      return yanit({ tamam: true });
     }
     if (g.is === "sifre") {
       if (!await yoneticiMi(req)) return red("Bu işlem için yetkiniz yok.");
