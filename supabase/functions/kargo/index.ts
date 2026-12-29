@@ -60,7 +60,7 @@ const hizmet = (kod: unknown) => { const [b, ...r] = String(kod ?? "").split("_"
 const adres = (v: unknown) => { const s = metin(v, 600); return /^https?:\/\//.test(s) ? s : ""; };
 const tarih = (v: unknown) => { const t = Date.parse(String(v ?? "")); return t > 0 ? new Date(t).toISOString() : null; };
 const ozet = (s: N) => ({
-  firma: firma(s.providerCode || s.providerServiceCode || s.acceptedOffer?.providerCode || s.acceptedOffer?.providerServiceCode), takip_no: metin(s.trackingNumber, 80), takip_url: adres(s.trackingUrl), etiket_url: adres(s.labelURL),
+  firma: firma(s.providerCode || s.providerServiceCode || s.acceptedOffer?.providerCode || s.acceptedOffer?.providerServiceCode), takip_no: metin(s.trackingNumber, 80), takip_url: adres(s.trackingUrl), etiket_url: adres(s.labelURL), barkod: metin(s.barcode, 80),
   kod: metin(s.trackingStatus?.trackingStatusCode, 40), altkod: metin(s.trackingStatus?.trackingSubStatusCode, 60), detay: metin(s.trackingStatus?.statusDetails, 300), konum: metin(s.trackingStatus?.locationName, 120), tarih: tarih(s.trackingStatus?.statusDate),
 });
 const sade = (s: string) => s.toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFD").replace(/[^a-z0-9]/g, "");
@@ -130,8 +130,8 @@ const isler: Record<string, (g: N, ben: N) => Promise<unknown>> = {
     const { geliver_eposta } = await rpc("gizli_oku") as N;
     let s = await geliver("POST", "/shipments", {
       test: false, ...paket, items: o.siparis_kalemleri.map((k: N) => ({ title: k.ad, quantity: k.adet })),
-      // Müşterinin e-postasını almıyoruz; Geliver zorunlu tuttuğu için firmanın adresi yazılır.
-      recipientAddress: { name: o.musteri, email: geliver_eposta || ben.eposta, phone: "+9" + o.telefon, address1: o.adres.replace(/\s+/g, " "), countryCode: "TR", cityCode: await ilKodu(o.il), districtName: ilce },
+      // Geliver e-postayı zorunlu tutuyor: bayi müşterininkini yazmadıysa firmanın adresi gider.
+      recipientAddress: { name: o.musteri, email: o.eposta || geliver_eposta || ben.eposta, phone: "+9" + o.telefon, address1: o.adres.replace(/\s+/g, " "), countryCode: "TR", cityCode: await ilKodu(o.il), districtName: ilce },
       productPaymentOnDelivery: false, order: { sourceCode: "API", sourceIdentifier: "https://elyapabayi.com", orderNumber: "BAYI-" + o.id },
     });
     const id = String(s.id ?? "") || red("Geliver gönderi numarası vermedi. Yeniden deneyin.");
@@ -165,6 +165,15 @@ const isler: Record<string, (g: N, ben: N) => Promise<unknown>> = {
       return red("Geliver yanıt vermedi, kargonun oluşup oluşmadığı belli değil. İki dakika sonra bu sayfadan yeniden deneyin; oluştuysa ikinci kez ücret alınmaz.");
     }
   },
+  async etiket(g) { // barkodlu PDF'i panele taşır; tarayıcı başka sitedeki dosyayı doğrudan yazdıramaz
+    let k = await tek("kargolar", "siparis", g.siparis);
+    if (k?.asama !== "hazir") red("Bu siparişin kargosu henüz oluşturulmadı.");
+    if (!k!.etiket_url) { await rpc("kargo_yaz", { p_gonderi: k!.gonderi_id, p: ozet(await geliver("GET", "/shipments/" + k!.gonderi_id)) }); k = await tek("kargolar", "siparis", g.siparis); }
+    if (!k!.etiket_url) red("Geliver barkodu henüz hazırlamadı. Birkaç saniye sonra yeniden deneyin.");
+    const r = await fetch(k!.etiket_url, { signal: AbortSignal.timeout(25000) }).catch(() => null), b = r?.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+    if (!b || new TextDecoder().decode(b.slice(0, 5)) !== "%PDF-") { console.error("etiket", r?.status, r?.headers.get("content-type")); red("Barkod dosyası Geliver’den alınamadı. Biraz sonra yeniden deneyin."); }
+    return new Response(b, { headers: { ...bas, "Content-Type": "application/octet-stream" } });
+  },
   async yenile(g, ben) {
     const o = await tek("siparisler", "id", g.siparis, "id,bayi"), k = o && (ben.rol === "yonetici" || o.bayi === ben.id) ? await tek("kargolar", "siparis", o.id) : null;
     if (k?.asama !== "hazir" || ["DELIVERED", "RETURNED"].includes(k.kod) || Date.now() - Date.parse(k.guncel) < 120000) return { degisti: false };
@@ -193,7 +202,8 @@ Deno.serve(async (req) => {
       if (!Number.isSafeInteger(g.siparis)) red("Sipariş bulunamadı.");
       anahtar = (await rpc("gizli_oku") as N).geliver_anahtar || red("Geliver henüz bağlanmamış. Ayarlar sayfasından anahtarınızı girin.");
     }
-    return yanit(await isler[g.is](g, ben));
+    const c = await isler[g.is](g, ben);
+    return c instanceof Response ? c : yanit(c);
   } catch (e) {
     if (e instanceof Red || e instanceof GeliverHata) return yanit({ hata: e.message });
     console.error(e);

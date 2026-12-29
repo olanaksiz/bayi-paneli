@@ -171,6 +171,8 @@ th,td{padding:.55rem .5rem .55rem 0;border-bottom:1px solid var(--cizgi);vertica
 .kargo-yol li{border-top:5px solid var(--cizgi);padding:.45rem .3rem 0 0}.kargo-yol .gecti{border-color:var(--nane)}.kargo-yol [aria-current]{color:var(--murekkep);font-weight:650}
 .kargo-yol.sorun .gecti{border-color:var(--kirmizi)}
 .geliver{max-width:640px;margin-top:1.4rem!important}.teklifler .form-hata{max-width:16rem}
+.bas>.sag{margin:0 0 0 auto}.barkod{width:100%;height:min(75vh,900px);border:1px solid var(--cizgi);border-radius:8px;background:#fff}
+.takip.iptal{border-color:var(--cizgi);flex-wrap:wrap}.takip.iptal>div{flex:1 1 15rem}.takip.iptal .form-hata{flex-basis:100%}.elle{margin-top:.8rem}.elle summary{cursor:pointer;color:var(--soluk);margin-bottom:.7rem}
 /* Bilgi sayfası */
 .kazanc-satir{color:var(--murekkep);margin:.6rem 0 1.2rem}.kazanc-satir b,.toplam .kazanc dd{color:var(--nane)}
 .kazanc-kart{display:grid;grid-template-columns:auto 1fr;gap:1.4rem 3rem;align-items:center;background:var(--gul);color:#fff;border-radius:8px;padding:1.8rem}
