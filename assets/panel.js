@@ -29,7 +29,8 @@ const tel = t => String(t).replace(/^(\d{4})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $
 const zaman = t => new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' });
 const gun = t => t.split('-').reverse().join('.');
 const bugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-const indirimli = f => f - Math.floor((f * ben.iskonto + 50) / 100);
+const bayiFiyat = p => { const f = p.onerilen - urunKazanc(); return f - Math.floor((f * ben.iskonto + 50) / 100); }; // veritabanındaki hesapla aynı
+const bitti = p => p.stok === 0;
 const tlKisa = k => tl(k).replace(',00', '');
 const urunKazanc = () => +ayar.urun_kazanc || 0;
 const kucuk = s => s.toLocaleLowerCase('tr');
@@ -48,7 +49,7 @@ const al = async istek => {
 const cek = async q => (await al(q)).data;
 const islem = (ad, p) => cek(sb.rpc(ad, p));
 const uyelik = async g => { const { data, error } = await sb.functions.invoke('uyelik', { body: g }); if (error) throw new Hata('İşlem tamamlanamadı. Biraz sonra yeniden deneyin.'); if (data.hata) throw new Hata(data.hata); return data; };
-const resim = ad => `${AYAR.url}/storage/v1/object/public/gorseller/${ad}`;
+const resim = ad => ad.startsWith('https://') ? ad : `${AYAR.url}/storage/v1/object/public/gorseller/${ad}`;
 async function ayarlariAl() { ayar = Object.fromEntries((await cek(sb.from('ayarlar').select('k,v'))).map(x => [x.k, x.v])); }
 async function beniAl() {
   const { data: { session } } = await sb.auth.getSession();
@@ -140,15 +141,15 @@ const bayi = {
     return { baslik: 'Panel', html: H`<h1>Merhaba, ${ben.ad.split(' ')[0]}</h1>${bakiyeKart()}<dl class="ozet"><div><dt>Bu ay sipariş</dt><dd>${o.adet}</dd></div><div><dt>Bu ay satılan ürün</dt><dd>${o.urun}</dd></div><div><dt>Bu ay kazancınız</dt><dd>${tl(o.kazanc)}</dd></div></dl>${urunKazanc() > 0 && H`<p class="kazanc-satir">Sattığınız her üründen <b>${tlKisa(urunKazanc())}</b> kazanırsınız. <a href="#/bilgi">Nasıl çalışır?</a></p>`}<div class="bas"><h2>Son siparişler</h2>${l.length > 0 && H`<a href="#/siparisler">Tümünü gör</a>`}</div>${l.length ? siparisListesi(l) : bos('Henüz siparişiniz yok. Bakiyeniz yüklendiğinde ilk siparişinizi oluşturabilirsiniz.')}` };
   },
   async urunler() {
-    const l = await cek(sb.from('urunler').select('*').order('kategori').order('ad'));
-    return { baslik: 'Ürünler', html: H`<div class="bas"><h1>Ürünler</h1><a class="dugme koyu" href="#/yeni">Sipariş oluştur</a></div>${l.length ? H`<input class="ara" type="search" data-ara=".urun" placeholder="Ürün ara" aria-label="Ürün ara"><div class="urunler">${l.map(p => H`<article class="urun">${gorsel(p)}<div><small>${p.kategori}</small><h3>${p.ad}</h3>${p.aciklama && H`<p class="coklu">${p.aciklama}</p>`}<dl><div><dt>Bayi fiyatı</dt><dd>${tl(indirimli(p.fiyat))}</dd></div>${p.onerilen > 0 && H`<div><dt>Önerilen satış</dt><dd>${tl(p.onerilen)}</dd></div>`}</dl>${p.stok < 1 ? H`<span class="durum d-iptal">Tükendi</span>` : p.stok <= 5 && H`<span class="durum d-yeni">Son ${p.stok} adet</span>`}</div></article>`)}</div>` : bos('Henüz satışta ürün yok. Ürünler eklendiğinde burada göreceksiniz.')}` };
+    const l = (await cek(sb.from('urunler').select('*').order('kategori').order('ad'))).sort((a, b) => bitti(a) - bitti(b));
+    return { baslik: 'Ürünler', html: H`<div class="bas"><h1>Ürünler</h1><a class="dugme koyu" href="#/yeni">Birden çok ürün sipariş et</a></div>${l.length ? H`<input class="ara" type="search" data-ara=".urun" placeholder="Ürün ara" aria-label="Ürün ara"><div class="urunler">${l.map(p => H`<article class="urun">${gorsel(p)}<div><small>${p.kategori}</small><h3>${p.ad}</h3>${p.aciklama && H`<p class="coklu">${p.aciklama}</p>`}<dl><div class="satis"><dt>Satış fiyatı</dt><dd>${tl(p.onerilen)}</dd></div><div><dt>Bakiyenizden düşer</dt><dd>${tl(bayiFiyat(p))}</dd></div><div class="kazanc"><dt>Kazancınız</dt><dd>${tl(p.onerilen - bayiFiyat(p))}</dd></div></dl>${p.stok > 0 && p.stok <= 5 && H`<span class="durum d-yeni">Son ${p.stok} adet</span>`}</div>${bitti(p) ? H`<button class="dugme" disabled>Tükendi</button>` : H`<a class="dugme koyu" href="#/yeni?urun=${p.id}">Bu ürün için sipariş oluştur</a>`}</article>`)}</div>` : bos('Henüz satışta ürün yok. Ürünler eklendiğinde burada göreceksiniz.')}` };
   },
-  async yeni() {
-    const l = await cek(sb.from('urunler').select('*').gt('stok', 0).order('kategori').order('ad'));
+  async yeni(_, p0) {
+    const sec = +p0.urun || 0, l = (await cek(sb.from('urunler').select('*').or('stok.is.null,stok.gt.0').order('kategori').order('ad'))).sort((a, b) => (b.id === sec) - (a.id === sec));
     if (!l.length) return { baslik: 'Sipariş oluştur', html: H`<h1>Sipariş oluştur</h1>${bos('Şu anda stokta ürün yok. Stok geldiğinde sipariş oluşturabilirsiniz.')}` };
-    return { baslik: 'Sipariş oluştur', html: H`<h1>Sipariş oluştur</h1><form data-form="yeni"><div class="siparis-duzen"><div><section class="kart"><h2>Ürünler</h2>${l.length > 6 && H`<input class="ara" type="search" data-ara=".satir" placeholder="Ürün ara" aria-label="Ürün ara">`}<div class="satirlar">${l.map(p => H`<div class="satir" data-id="${p.id}" data-fiyat="${indirimli(p.fiyat)}">${gorsel(p)}<span class="kim"><b>${p.ad}</b><small>${tl(indirimli(p.fiyat))}${p.stok <= 5 && `, son ${p.stok} adet`}</small></span><span class="adet"><button type="button" data-d="-1" aria-label="${p.ad} azalt">−</button><input type="number" inputmode="numeric" value="0" min="0" max="${p.stok}" aria-label="${p.ad} adedi"><button type="button" data-d="1" aria-label="${p.ad} artır">+</button></span></div>`)}</div></section>
+    return { baslik: 'Sipariş oluştur', html: H`<h1>Sipariş oluştur</h1><form data-form="yeni"><div class="siparis-duzen"><div><section class="kart"><h2>Ürünler</h2>${l.length > 6 && H`<input class="ara" type="search" data-ara=".satir" placeholder="Ürün ara" aria-label="Ürün ara">`}<div class="satirlar">${l.map(p => H`<div class="satir" data-id="${p.id}" data-fiyat="${bayiFiyat(p)}" data-satis="${p.onerilen}">${gorsel(p)}<span class="kim"><b>${p.ad}</b><small>${tl(bayiFiyat(p))}, satış ${tl(p.onerilen)}${p.stok > 0 && p.stok <= 5 && `, son ${p.stok} adet`}</small></span><span class="adet"><button type="button" data-d="-1" aria-label="${p.ad} azalt">−</button><input type="number" inputmode="numeric" value="${p.id === sec ? 1 : 0}" min="0" max="${p.stok ?? 999}" aria-label="${p.ad} adedi"><button type="button" data-d="1" aria-label="${p.ad} artır">+</button></span></div>`)}</div></section>
     <section class="kart"><h2>Müşteri ve teslimat</h2>${alan('musteri', 'Müşteri adı soyadı', { zorunlu: 1, max: 120, oz: 'autocomplete="off"' })}${alan('telefon', 'Müşteri telefonu', { tip: 'tel', zorunlu: 1, oz: 'autocomplete="off" placeholder="05XX XXX XX XX"' })}<div class="iki">${ilSec()}${alan('ilce', 'İlçe', { zorunlu: 1, max: 60, oz: 'autocomplete="off"' })}</div>${alan('adres', 'Açık adres', { satir: 3, zorunlu: 1, ipucu: 'Mahalle, cadde, bina ve daire numarası' })}${alan('notu', 'Sipariş notu (isteğe bağlı)', { satir: 2 })}</section></div>
-    <aside class="kart toplam"><h2>Toplam</h2><dl><div><dt>Ürünler</dt><dd data-t="ara"></dd></div><div><dt>Kargo</dt><dd data-t="kargo"></dd></div><div class="top"><dt>Bakiyeden düşecek</dt><dd data-t="top"></dd></div><div><dt>Kalan bakiye</dt><dd data-t="kalan"></dd></div><div class="kazanc"><dt>Sizin kazancınız</dt><dd data-t="kazanc"></dd></div></dl><p class="uyari" role="status" hidden></p>${dugme('Siparişi onayla')}</aside></div></form>`, kur: sepetKur };
+    <aside class="kart toplam"><h2>Toplam</h2><dl><div><dt>Ürünler</dt><dd data-t="ara"></dd></div><div><dt>Kargo</dt><dd data-t="kargo"></dd></div><div class="top"><dt>Bakiyeden düşecek</dt><dd data-t="top"></dd></div><div><dt>Kalan bakiye</dt><dd data-t="kalan"></dd></div><div><dt>Müşteriden alacağınız</dt><dd data-t="satis"></dd></div><div class="kazanc"><dt>Sizin kazancınız</dt><dd data-t="kazanc"></dd></div></dl><p class="uyari" role="status" hidden></p>${dugme('Siparişi onayla')}</aside></div></form>`, kur: sepetKur };
   },
   async bakiye(_, p) {
     const n = Math.max(1, +p.n || 1);
@@ -160,11 +161,12 @@ const bayi = {
   async bilgi() {
     const k = urunKazanc();
     const adim = [['Numuneniz gelir', 'Satacağınız ürünlerin numunelerini size göndeririz. Ürünü deneyin, elinizde tutun, içeriğinizi onunla çekin.'],
-      ['Çevrenize satarsınız', 'Ürünü takipçilerinize ve çevrenize anlatır, siparişi siz alırsınız.'],
+      ['Çevrenize satarsınız', 'Ürünü takipçilerinize ve çevrenize elyapa.com’daki fiyattan satar, ödemeyi müşterinizden siz alırsınız.'],
       ['Bakiyeniz yüklenir', 'Bakiye sayfasındaki hesaba ödemenizi yapıp bildirin. Kontrol edince bakiyenizi yükleriz.'],
-      ['Siparişi panele girersiniz', 'Ürünü seçin, müşterinizin adını, telefonunu ve adresini yazın. Tutar bakiyenizden düşer, sipariş anında bize ulaşır.'],
+      ['Siparişi panele girersiniz', 'Ürünü seçin, müşterinizin adını, telefonunu ve adresini yazın. Satış fiyatından kazancınız çıkarılır, kalanı bakiyenizden düşer.'],
       ['Biz göndeririz', 'Siparişi hazırlayıp müşterinize kargolarız. Takip numarasını sipariş sayfanızda görürsünüz.']];
-    const soru = [['Bakiyem ne zaman yüklenir?', 'Ödemenizi bildirdikten sonra hesabımızı kontrol edip onaylarız. Durumu Bakiye sayfasından izleyebilirsiniz.'],
+    const soru = [['Kazancımı nasıl alırım?', `Müşterinizden satış fiyatının tamamını siz alırsınız, bakiyenizden ise ${tlKisa(k)} eksiği düşer. Aradaki fark sizde kalır.`],
+      ['Bakiyem ne zaman yüklenir?', 'Ödemenizi bildirdikten sonra hesabımızı kontrol edip onaylarız. Durumu Bakiye sayfasından izleyebilirsiniz.'],
       ['Siparişi iptal edebilir miyim?', 'Sipariş “Yeni” durumundayken sipariş sayfasından iptal edebilirsiniz, tutar bakiyenize döner. Hazırlanmaya başladıysa bize ulaşın.'],
       ['Kargo nerede, nasıl öğrenirim?', 'Kargoya verince takip numarası sipariş sayfasında çıkar. Kopyalayıp müşterinize gönderebilirsiniz.'],
       ['Pakette fiyat yazar mı?', 'Hayır. Panelden çıkan paket fişinde yalnız ürün ve teslimat bilgisi yer alır.']];
@@ -222,7 +224,7 @@ const yonetici = {
     <div class="tahta"><section><h2>Yeni <span>${y.length}</span></h2>${y.length ? y.map(kart) : bos('Yeni sipariş yok. Sipariş geldiğinde burada kendiliğinden belirir.')}</section><section><h2>Hazırlanıyor <span>${h.length}</span></h2>${h.length ? h.map(kart) : bos('Hazırlamaya başladığınız siparişler buraya geçer.')}</section></div><datalist id="kargolar">${KARGOLAR.map(x => H`<option value="${x}">`)}</datalist>` };
   },
   async ozet() {
-    const [o, l, az] = await Promise.all([islem('ozet'), cek(sb.from('siparisler').select('*,uyeler(ad)').in('durum', ['yeni', 'hazirlaniyor']).order('id').limit(15)), cek(sb.from('urunler').select('id,ad,stok,gorsel').eq('aktif', true).lte('stok', 5).order('stok').limit(10))]);
+    const [o, l, az] = await Promise.all([islem('ozet'), cek(sb.from('siparisler').select('*,uyeler(ad)').in('durum', ['yeni', 'hazirlaniyor']).order('id').limit(15)), cek(sb.from('urunler').select('id,ad,stok,gorsel').eq('aktif', true).gt('stok', 0).lte('stok', 5).order('stok').limit(10))]);
     const is = [[o.yeni, 'yeni sipariş', '#/gelen'], [o.odeme, 'ödeme bildirimi', '#/odemeler'], [o.basvuru, 'bayilik başvurusu', '#/bayiler?durum=bekliyor']].filter(x => x[0]);
     return { baslik: 'Özet', html: H`<h1>Özet</h1>${is.length ? H`<section class="bekleyen"><h2>Sizi bekleyenler</h2>${is.map(([n, a, u]) => H`<a href="${u}"><strong>${n}</strong>${a}</a>`)}</section>` : bos('Bekleyen iş yok. Yeni sipariş, ödeme ve başvurular burada görünür.')}<dl class="ozet"><div><dt>Bu ay sipariş</dt><dd>${o.ay_adet}</dd></div><div><dt>Bu ay bayi cirosu</dt><dd>${tl(o.ay_ciro)}</dd></div><div><dt>Bayilerin toplam bakiyesi</dt><dd>${tl(o.bakiyeler)}</dd></div></dl><h2>Gönderilecek siparişler</h2>${l.length ? siparisListesi(l, true) : bos('Gönderilecek sipariş yok.')}${az.length > 0 && H`<h2>Stoğu azalan ürünler</h2><ul class="liste">${az.map(p => H`<li><a href="#/urun/${p.id}">${gorsel(p)}<span class="kim"><b>${p.ad}</b></span><span class="durum ${p.stok ? 'd-yeni' : 'd-iptal'}">${p.stok ? p.stok + ' adet' : 'Tükendi'}</span></a></li>`)}</ul>`}` };
   },
@@ -262,17 +264,17 @@ const yonetici = {
   },
   async stok() {
     const l = await cek(sb.from('urunler').select('*').order('aktif', { ascending: false }).order('kategori').order('ad'));
-    return { baslik: 'Ürünler', html: H`<div class="bas"><h1>Ürünler</h1><a class="dugme koyu" href="#/urun/yeni">Ürün ekle</a></div>${l.length ? H`<input class="ara" type="search" data-ara=".liste li" placeholder="Ürün ara" aria-label="Ürün ara"><ul class="liste">${l.map(p => H`<li><a href="#/urun/${p.id}">${gorsel(p)}<span class="kim"><b>${p.ad}</b><small>${[p.kategori, p.kod].filter(Boolean).join(', ')}</small></span>${!p.aktif && H`<span class="durum d-iptal">Satışta değil</span>`}<span class="tut">${tl(p.fiyat)}<small>${p.stok} adet</small></span></a></li>`)}</ul>` : bos('Henüz ürün yok. İlk ürününüzü ekleyin, bayiler hemen görsün.')}` };
+    return { baslik: 'Ürünler', html: H`<div class="bas"><h1>Ürünler</h1><a class="dugme koyu" href="#/urun/yeni">Ürün ekle</a></div>${l.length ? H`<input class="ara" type="search" data-ara=".liste li" placeholder="Ürün ara" aria-label="Ürün ara"><ul class="liste">${l.map(p => H`<li><a href="#/urun/${p.id}">${gorsel(p)}<span class="kim"><b>${p.ad}</b><small>${[p.kategori, p.kod].filter(Boolean).join(', ')}</small></span>${!p.aktif ? H`<span class="durum d-iptal">Satışta değil</span>` : bitti(p) && H`<span class="durum d-yeni">Tükendi</span>`}<span class="tut">${tl(p.onerilen)}<small>Bayiye ${tl(p.onerilen - urunKazanc())}${p.stok > 0 && `, ${p.stok} adet`}</small></span></a></li>`)}</ul>` : bos('Henüz ürün yok. İlk ürününüzü ekleyin, bayiler hemen görsün.')}` };
   },
   async urun(id) {
-    const y = id === 'yeni', p = y ? { ad: '', aktif: true, stok: 0, gorsel: '' } : /^\d+$/.test(id ?? '') ? await cek(sb.from('urunler').select('*').eq('id', id).maybeSingle()) : null; if (!p) return yokSayfa();
-    return { baslik: y ? 'Ürün ekle' : p.ad, veri: p, html: H`<h1>${y ? 'Ürün ekle' : p.ad}</h1><form class="kart dar" data-form="urun">${alan('ad', 'Ürün adı', { deger: p.ad, zorunlu: 1 })}<div class="iki">${alan('kategori', 'Kategori', { deger: p.kategori, max: 60 })}${alan('kod', 'Ürün kodu', { deger: p.kod, max: 60 })}</div><div class="iki">${alan('fiyat', 'Bayi fiyatı', { deger: tlYaz(p.fiyat), zorunlu: 1, oz: PARA, max: 20 })}${alan('onerilen', 'Önerilen satış fiyatı', { deger: tlYaz(p.onerilen), oz: PARA, max: 20 })}</div>${alan('stok', 'Stok adedi', { tip: 'number', deger: String(p.stok), zorunlu: 1, oz: 'min="0" max="1000000" inputmode="numeric"' })}${alan('aciklama', 'Açıklama', { deger: p.aciklama, satir: 4, max: 2000 })}<div class="gorsel-sec">${!y && gorsel(p)}<label class="alan"><span>Ürün görseli</span><input type="file" name="dosya" accept="image/jpeg,image/png,image/webp"></label></div><label class="tik"><input type="checkbox" name="aktif" ${p.aktif && new Ham('checked')}><span>Satışta, bayiler sipariş verebilir</span></label>${dugme('Ürünü kaydet')}</form>` };
+    const y = id === 'yeni', p = y ? { ad: '', aktif: true, stok: null, gorsel: '' } : /^\d+$/.test(id ?? '') ? await cek(sb.from('urunler').select('*').eq('id', id).maybeSingle()) : null; if (!p) return yokSayfa();
+    return { baslik: y ? 'Ürün ekle' : p.ad, veri: p, html: H`<h1>${y ? 'Ürün ekle' : p.ad}</h1><form class="kart dar" data-form="urun">${alan('ad', 'Ürün adı', { deger: p.ad, zorunlu: 1 })}<div class="iki">${alan('kategori', 'Kategori', { deger: p.kategori, max: 60 })}${alan('kod', 'Ürün kodu', { deger: p.kod, max: 60 })}</div>${alan('onerilen', 'Satış fiyatı (sitedeki fiyat)', { deger: tlYaz(p.onerilen), zorunlu: 1, oz: PARA, max: 20, ipucu: `Bayinin bakiyesinden bu tutarın ${tl(urunKazanc())} eksiği düşer.` })}${alan('stok', 'Stok adedi (isteğe bağlı)', { tip: 'number', deger: p.stok === null ? '' : String(p.stok), oz: 'min="0" max="1000000" inputmode="numeric"', ipucu: 'Boş bırakırsanız adet takip edilmez, ürün hep sipariş edilebilir. Tükendi göstermek için 0 yazın.' })}${alan('aciklama', 'Açıklama', { deger: p.aciklama, satir: 4, max: 2000 })}<div class="gorsel-sec">${!y && gorsel(p)}<label class="alan"><span>Ürün görseli</span><input type="file" name="dosya" accept="image/jpeg,image/png,image/webp"></label></div><label class="tik"><input type="checkbox" name="aktif" ${p.aktif && new Ham('checked')}><span>Satışta, bayiler sipariş verebilir</span></label>${dugme('Ürünü kaydet')}</form>` };
   },
   async ayarlar() {
     const y = await cek(sb.from('uyeler').select('id,ad,eposta').eq('rol', 'yonetici').order('ad'));
     return { baslik: 'Ayarlar', html: H`<h1>Ayarlar</h1><form data-form="ayarlar"><div class="kolon"><section class="kart"><h2>Firma</h2>${alan('firma', 'Panel adı', { deger: ayar.firma, zorunlu: 1, max: 60 })}<div class="gorsel-sec">${marka()}<label class="alan"><span>Logo</span><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"><small>Saydam zeminli PNG en iyi sonucu verir. Açık zeminde görünür.</small></label></div>${ayar.logo && H`<label class="tik"><input type="checkbox" name="logoSil"><span>Yüklenen logoyu kaldır, Elyapa logosuna dön</span></label>`}${alan('telefon', 'Destek telefonu', { tip: 'tel', deger: tel(ayar.telefon) })}</section>
     <section class="kart"><h2>Ödeme alınan hesap</h2>${alan('hesap_adi', 'Hesap sahibi', { deger: ayar.hesap_adi, max: 120 })}${alan('banka', 'Banka', { deger: ayar.banka, max: 60 })}${alan('iban', 'IBAN', { deger: ayar.iban, max: 40 })}</section>
-    <section class="kart"><h2>Sipariş kuralları</h2>${alan('kargo_ucret', 'Kargo ücreti', { deger: tlYaz(+ayar.kargo_ucret), oz: PARA, max: 20, ipucu: 'Boş bırakırsanız kargo ücretsiz olur.' })}${alan('kargo_bedava', 'Ücretsiz kargo sınırı', { deger: tlYaz(+ayar.kargo_bedava), oz: PARA, max: 20, ipucu: 'Bu tutar ve üzerinde kargo alınmaz.' })}${alan('min_siparis', 'En düşük sipariş tutarı', { deger: tlYaz(+ayar.min_siparis), oz: PARA, max: 20 })}${alan('urun_kazanc', 'Bayinin ürün başına kazancı', { deger: tlYaz(+ayar.urun_kazanc), oz: PARA, max: 20, ipucu: 'Bayi panelinde gösterilir. Değişiklik yeni siparişlere uygulanır.' })}</section>
+    <section class="kart"><h2>Sipariş kuralları</h2>${alan('kargo_ucret', 'Kargo ücreti', { deger: tlYaz(+ayar.kargo_ucret), oz: PARA, max: 20, ipucu: 'Boş bırakırsanız kargo ücretsiz olur.' })}${alan('kargo_bedava', 'Ücretsiz kargo sınırı', { deger: tlYaz(+ayar.kargo_bedava), oz: PARA, max: 20, ipucu: 'Bu tutar ve üzerinde kargo alınmaz.' })}${alan('min_siparis', 'En düşük sipariş tutarı', { deger: tlYaz(+ayar.min_siparis), oz: PARA, max: 20 })}${alan('urun_kazanc', 'Bayinin ürün başına kazancı', { deger: tlYaz(+ayar.urun_kazanc), oz: PARA, max: 20, ipucu: 'Satış fiyatından bu kadar eksiği bayinin bakiyesinden düşer. Değişiklik yeni siparişlere uygulanır.' })}</section>
     <section class="kart"><h2>Bayilik koşulları</h2>${alan('kosullar', 'Başvuruda onaylatılacak metin', { deger: ayar.kosullar, satir: 9, max: 50000, ipucu: 'Boş bırakırsanız başvuruda onay istenmez.' })}</section></div>${dugme('Ayarları kaydet')}</form>
     <h2>Yöneticiler</h2><ul class="liste">${y.map(u => H`<li><span class="kim"><b>${u.ad}</b><small>${u.eposta}</small></span>${u.id === ben.id ? H`<span class="yardim">Siz</span>` : H`<button class="dugme" data-rol="${u.id}" data-metin="${u.ad} yöneticilikten çıkarılsın mı? Hesabı bayi olarak kalır.">Yetkiyi kaldır</button>`}</li>`)}</ul><p class="yardim">Yeni yönetici için kişi başvuru formunu doldursun. Onayladıktan sonra bayi sayfasından “Yönetici yap” seçin.</p>` };
   },
@@ -280,16 +282,16 @@ const yonetici = {
 
 /* ---------- Sepet ---------- */
 function sepet() {
-  const k = [...kok.querySelectorAll('.satir')].map(s => ({ urun: +s.dataset.id, adet: +s.querySelector('input').value || 0, f: +s.dataset.fiyat })).filter(x => x.adet > 0);
+  const k = [...kok.querySelectorAll('.satir')].map(s => ({ urun: +s.dataset.id, adet: +s.querySelector('input').value || 0, f: +s.dataset.fiyat, satis: +s.dataset.satis })).filter(x => x.adet > 0);
   const ara = k.reduce((t, x) => t + x.f * x.adet, 0), sinir = +ayar.kargo_bedava;
   const kargo = !ara || (sinir > 0 && ara >= sinir) ? 0 : +ayar.kargo_ucret;
-  return { kalemler: k.map(({ urun, adet }) => ({ urun, adet })), ara, kargo, top: ara + kargo, parca: k.reduce((t, x) => t + x.adet, 0) };
+  return { kalemler: k.map(({ urun, adet }) => ({ urun, adet })), ara, kargo, top: ara + kargo, satis: k.reduce((t, x) => t + x.satis * x.adet, 0) };
 }
 function sepetKur() {
   const f = kok.querySelector('form'), t = a => f.querySelector(`[data-t=${a}]`);
   const hesapla = () => {
     const s = sepet(), kalan = ben.bakiye - s.top, u = f.querySelector('.uyari');
-    t('ara').textContent = tl(s.ara); t('kargo').textContent = s.kargo ? tl(s.kargo) : s.ara ? 'Ücretsiz' : tl(0); t('top').textContent = tl(s.top); t('kalan').textContent = tl(kalan); t('kazanc').textContent = tl(s.parca * urunKazanc());
+    t('ara').textContent = tl(s.ara); t('kargo').textContent = s.kargo ? tl(s.kargo) : s.ara ? 'Ücretsiz' : tl(0); t('top').textContent = tl(s.top); t('kalan').textContent = tl(kalan); t('kazanc').textContent = tl(s.satis - s.ara); t('satis').textContent = tl(s.satis);
     u.textContent = kalan < 0 ? `Bakiyeniz ${tl(-kalan)} eksik. Önce bakiye yükleyin.` : s.ara && s.ara < +ayar.min_siparis ? `En düşük sipariş tutarı ${tl(+ayar.min_siparis)}.` : '';
     u.hidden = !u.textContent; f.querySelector('.ana-dugme').disabled = !s.ara || !!u.textContent;
     f.querySelectorAll('.satir').forEach(x => x.classList.toggle('secili', +x.querySelector('input').value > 0));
@@ -338,9 +340,9 @@ const formlar = {
   async sifreVer(v, id) { await uyelik({ is: 'sifre', uye: id, sifre: v.sifre }); bildir('Şifre yenilendi. Yeni şifreyi bayiye iletin.'); git('bayi/' + id); },
   async yoneticiYap(_, id) { await islem('rol_ver', { p_uye: id, p_rol: 'yonetici' }); bildir('Yönetici yetkisi verildi.'); git('ayarlar'); },
   async urun(v, id) {
-    const e = simdiki.veri, p = { p_id: id === 'yeni' ? null : +id, p_ad: v.ad, p_kod: v.kod, p_kategori: v.kategori, p_aciklama: v.aciklama, p_fiyat: zorunluPara(v.fiyat), p_onerilen: zorunluPara(v.onerilen, true), p_stok: +v.stok, p_stok_eski: e.stok, p_gorsel: e.gorsel, p_aktif: !!v.aktif };
+    const e = simdiki.veri, p = { p_id: id === 'yeni' ? null : +id, p_ad: v.ad, p_kod: v.kod, p_kategori: v.kategori, p_aciklama: v.aciklama, p_satis: zorunluPara(v.onerilen), p_stok: v.stok.trim() === '' ? null : +v.stok, p_stok_eski: e.stok, p_gorsel: e.gorsel, p_aktif: !!v.aktif };
     if (v.dosya?.size) p.p_gorsel = await gorselYukle(v.dosya, 900);
-    await islem('urun_kaydet', p); if (e.gorsel && e.gorsel !== p.p_gorsel) await sb.storage.from('gorseller').remove([e.gorsel]);
+    await islem('urun_kaydet', p); if (e.gorsel && !e.gorsel.startsWith('https://') && e.gorsel !== p.p_gorsel) await sb.storage.from('gorseller').remove([e.gorsel]);
     bildir('Ürün kaydedildi.'); git('stok');
   },
   async ayarlar(v) {

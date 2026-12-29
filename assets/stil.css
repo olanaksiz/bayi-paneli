@@ -124,7 +124,8 @@ th,td{padding:.55rem .5rem .55rem 0;border-bottom:1px solid var(--cizgi);vertica
 .gor.bos::before{content:"";width:72%;height:34%;background:var(--t);border-radius:62% 28% 58% 34%/70% 48% 62% 40%;transform:rotate(-16deg)}
 .urunler{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1.6rem 1.2rem}
 .urun .gor{width:100%;height:auto;aspect-ratio:1;margin-bottom:.7rem;background:#fff;border:1px solid var(--cizgi)}
-.urun dl{display:flex;gap:1.4rem;margin:.5rem 0}
+.urun{display:flex;flex-direction:column}.urun>div{flex:1}.urun .dugme{margin-top:.6rem;padding:.65rem .5rem;font-size:.95rem}
+.urun dl{margin:.5rem 0}.urun dl div{display:flex;justify-content:space-between;gap:.5rem;padding:.12rem 0}.urun dd{white-space:nowrap}.urun .satis dd{font-size:1.1rem}.urun .kazanc dd{color:var(--nane)}
 .gorsel-sec{display:flex;gap:1rem;align-items:center}.gorsel-sec .alan{flex:1;min-width:0}.gorsel-sec .logo{max-width:120px}
 
 /* Sipariş oluşturma */
@@ -219,7 +220,7 @@ th,td{padding:.55rem .5rem .55rem 0;border-bottom:1px solid var(--cizgi);vertica
  .liste .kim{flex:1 1 0}.liste li:has(.tut) .durum{order:3;flex-basis:100%}
  .gorsel-sec{align-items:flex-start}
  .odemeler .karar{flex-basis:100%}.odemeler .karar .dugme{flex:1}
- .urunler{grid-template-columns:1fr 1fr;gap:1.2rem .8rem}.urun dl{flex-direction:column;gap:.3rem}
+ .urunler{grid-template-columns:1fr 1fr;gap:1.2rem .8rem}.urun dl div{flex-direction:column;gap:0;padding:.2rem 0}
  .bekleyen a{display:flex}
 }
 @media print{body,.fis{background:#fff;border:0;padding:0}.yan,.ekran{display:none!important}.ic #uygulama{display:block;padding:0}main{padding:0}}
