@@ -5,7 +5,7 @@ const TONLAR = ['#6B3247', '#8E4B60', '#A96F81', '#C58593', '#D79AAA', '#D08A78'
 const haritaSvg = () => H`<svg class="as-harita" viewBox="16 138 1019 456" role="img" aria-label="Türkiye haritası. Siparişler İstanbul’dan 81 ile gönderiliyor."><g class="iller">${HARITA.map(([ad, d], i) => H`<path d="${d}" data-il="${ad}" style="--t:${TONLAR[(i * 5 + (i >> 3)) % 9]}"/>`)}</g><g class="yollar"></g></svg>`;
 
 /* Ücretsiz ticari kullanım lisanslı Unsplash fotoğrafları; temsilîdir, Elyapa bayisi olarak tanıtılmaz */
-const foto = (no, alt, en, boy, gen = '100vw') => { const u = w => `https://images.unsplash.com/photo-${no}?auto=format&fit=crop&q=72&w=${w}&h=${Math.round(w * boy / en)}`; return H`<img src="${u(900)}" srcset="${[480, 900, 1500].map(w => `${u(w)} ${w}w`).join(', ')}" sizes="${gen}" width="${en}" height="${boy}" alt="${alt}" loading="lazy">`; };
+const foto = (no, alt, en, boy, gen = '100vw', once) => { const u = w => `https://images.unsplash.com/photo-${no}?auto=format&fit=crop&q=72&w=${w}&h=${Math.round(w * boy / en)}`; return H`<img src="${u(900)}" srcset="${[480, 900, 1500].map(w => `${u(w)} ${w}w`).join(', ')}" sizes="${gen}" width="${en}" height="${boy}" alt="${alt}" ${once ? new Ham('fetchpriority="high"') : new Ham('loading="lazy"')}>`; };
 
 const ORNEK = { ad: 'Medicube PDRN Pink Peptide Serum 30 ml', satis: 94000, gorsel: '' };
 const ekranlar = u => [
@@ -25,31 +25,50 @@ const SORULAR = [
   ['Pakette fiyat yazar mı?', 'Hayır. Pakete konan fişte yalnız ürün ve teslimat bilgisi yer alır.'],
 ];
 
+const HIZMET = [
+  ['Tedarik ve depo', 'Ürünleri biz alır, kendi depomuzda saklarız. Stok bitince panelinizde görürsünüz.'],
+  ['Paketleme', 'Siparişi biz hazırlarız. Pakette bayi tutarınız yer almaz.'],
+  ['Kargo ve takip', 'Paketi kargoya biz veririz. Takip bağlantısını müşterinize tek dokunuşla iletirsiniz.'],
+  ['Fatura', 'Müşterinizin satış faturasını biz düzenleriz.'],
+  ['İade ve hasar', 'Hasarlı ya da yanlış ürünü biz sonuçlandırırız.'],
+  ['Kazanç kaydı', 'Siparişleriniz, bakiyeniz ve kazancınız panelde kayıtlı durur.'],
+];
+
 async function anaSayfa() {
   let u = []; try { u = await islem('vitrin'); } catch { /* vitrin gelmezse sayfanın geri kalanı yine açılır */ }
   const markalar = MARKALAR.filter(m => u.some(p => kucuk(p.ad).startsWith(kucuk(m)))), karma = [], gor = new Set();
   for (const p of u) { const m = p.ad.split(' ')[0]; if (!gor.has(m)) { gor.add(m); karma.push(p); } } // rayda her markadan bir ürün
   let uye = 0; try { uye = await islem('bayi_sayisi'); } catch { /* sayı gelmezse yazı görünür */ }
   const ek = ekranlar(karma.length ? karma : [ORNEK]);
+  const on = u.find(p => p.gorsel && /PDRN Pink Peptide/i.test(p.ad)) ?? karma.find(p => p.gorsel) ?? u[0], yz = yuzde(), kb = (k, m) => H`<a href="#/kurumsal/${k}">${m}</a>`;
   return { baslik: 'Kore kozmetik bayilik ve influencer satış ağı', html: H`<div class="as">
-  <header class="as-ust"><a href="#/" class="as-logo">${marka()}</a><nav aria-label="Sayfa bölümleri"><a href="#/" data-in="is">İş bölümü</a><a href="#/" data-in="raf">Ürünler</a><a href="#/" data-in="panel">Panel</a><a href="#/" data-in="soru">Sorular</a><a href="/rehber/">Rehber</a></nav><a class="as-giris" href="#/giris">Bayi girişi</a><a class="as-dug" href="#/basvuru">Başvuru yap</a></header>
+  <div class="as-serit"><p>${ayar.telefon && H`<a href="tel:${ayar.telefon}">${tel(ayar.telefon)}</a>`}${ayar.eposta && H`<a href="mailto:${ayar.eposta}">${ayar.eposta}</a>`}</p><p><a href="https://elyapa.com" target="_blank" rel="noopener">elyapa.com</a><a href="https://www.instagram.com/elyapakorea/" target="_blank" rel="noopener">Instagram</a></p></div>
+  <header class="as-ust"><a href="#/" class="as-logo">${marka()}</a><nav aria-label="Sayfa bölümleri"><a href="#/" data-in="is">Hizmetlerimiz</a><a href="#/" data-in="raf">Ürünler</a><a href="#/" data-in="panel">Panel</a><a href="#/" data-in="guven">Kurumsal</a><a href="/rehber/">Rehber</a></nav><a class="as-giris" href="#/giris">Bayi girişi</a><a class="as-dug" href="#/basvuru">Başvuru yap</a></header>
   <main>
-  <section class="as-acilis"><div class="as-soz"><h1>Siz satın, Türkiye’nin her yerine biz gönderelim.</h1><p>Elyapa, Kore kozmetiğini influencerlar üzerinden satan bir ağdır. Siz %${yuzde()} net kârla satarsınız; ürün, paket ve kargo bizden çıkar.</p><div class="as-cta"><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a></div><p class="as-uye">${uye >= UYE_ESIK ? H`<b>${uye.toLocaleString('tr-TR')}</b> influencer sistemimize kayıtlı` : 'İlk influencerlarımızı alıyoruz. Siz de ilk katılanlardan olun.'}</p></div>
-    <figure class="as-ag">${haritaSvg()}<figcaption>Bir ile dokunun, paketi yola çıksın.</figcaption></figure></section>
+  <section class="as-acilis"><div class="as-soz"><h1>Siz tanıtın, gerisini Elyapa yürütsün.</h1><p>Kore kozmetiğini kendi takipçinize satın. Ürün, paket, kargo ve fatura bizden; satış fiyatının %${yz}’i net kazanç olarak sizde.</p><div class="as-cta"><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a><a class="as-dug cizgi" href="#/" data-in="is">Sistemi inceleyin</a></div><p class="as-uye">${uye >= UYE_ESIK ? H`<b>${uye.toLocaleString('tr-TR')}</b> influencer sistemimize kayıtlı` : 'İlk influencerlarımızı alıyoruz. Siz de ilk katılanlardan olun.'}</p></div>
+    <div class="as-kapak">${foto('1635754338075-786a7dbbf042', 'Elinde cilt bakım ürünü tutan bir kadın', 5, 6, '(max-width:1000px) 100vw, 50vw', 1)}${on && H`<aside class="as-etiket" aria-label="Örnek kazanç">${gorsel(on)}<div><b>${on.ad}</b><dl><div><dt>Satış fiyatı</dt><dd>${tl(on.satis)}</dd></div><div><dt>Sizin kazancınız</dt><dd>${tl(Math.round(on.satis * yz / 100))}</dd></div></dl></div></aside>`}</div></section>
 
-  <section class="as-cekim"><div class="as-cekim-bas"><h2>Satış, çektiğiniz videoyla başlar</h2><p>Ürünü kendi evinizde, kendi sözlerinizle anlatın. Takipçiniz sizden alsın, gerisi panelden yürüsün.</p></div>
-    <div class="as-kareler"><figure>${foto('1795786845195-1b0a9b258ea4', 'Telefonun ekranında rimel sürerken kendini çeken bir kadın', 3, 2, '(max-width:760px) 100vw, 60vw')}<figcaption><b>Çekin</b>Numuneyi deneyin, telefonunuzla kaydedin.</figcaption></figure><figure>${foto('1635754338075-786a7dbbf042', 'Elinde cilt bakım ürünü tutan bir kadın', 4, 3, '(max-width:760px) 100vw, 35vw')}<figcaption><b>Önerin</b>Ürünü hikâyenizde ve gönderinizde gösterin.</figcaption></figure><figure>${foto('1758272421578-840698d05a00', 'Evinde kamera karşısında makyaj paletini tanıtan bir kadın', 4, 3, '(max-width:760px) 100vw, 35vw')}<figcaption><b>Satın</b>Siparişi alın, adresi panele yazın.</figcaption></figure></div></section>
+  <dl class="as-olgu"><div><dt>Net kazanç oranı</dt><dd>%${yz}</dd></div>${markalar.length > 1 && H`<div><dt>Kozmetik markası</dt><dd>${markalar.length}</dd></div>`}${u.length > 1 && H`<div><dt>Satışa hazır ürün</dt><dd>${u.length}</dd></div>`}<div><dt>Gönderim yapılan il</dt><dd>81</dd></div></dl>
 
-  <section class="as-is" id="is"><h2>Size düşen iş kısa, bize düşen uzun</h2><div class="as-defter"><div><h3>Siz</h3><ul><li>Ürünü takipçilerinize anlatırsınız</li><li>Siparişi ve ödemeyi alırsınız</li><li>Adresi panele yazarsınız</li></ul>${foto('1795786492110-f77db7a49643', 'Halka ışığın önünde telefonunu çekime hazırlayan bir kadın', 3, 2, '(max-width:640px) 100vw, 40vw')}</div><div><h3>Elyapa</h3><ul><li>Denemeniz için numune gönderir</li><li>Ürünleri tedarik eder, depoda tutar</li><li>Siparişi hazırlar ve paketler</li><li>Müşterinizin faturasını keser</li><li>Kargo firmasına teslim eder</li><li>Kargo takibini panelinize getirir</li><li>Bakiyenizi ve kazancınızı kayıt altında tutar</li></ul></div></div></section>
+  <section class="as-cekim"><div class="as-bas"><h2>Üç adımda satış</h2><p>Mağaza, depo ya da internet sitesi kurmanız gerekmez. Telefonunuz ve takipçinizle kuracağınız ilişki yeterlidir.</p></div>
+    <ol class="as-kareler"><li>${foto('1795786845195-1b0a9b258ea4', 'Telefonun ekranında rimel sürerken kendini çeken bir kadın', 4, 5, '(max-width:760px) 100vw, 33vw')}<h3>Tanıtın</h3><p>Ürünü deneyin, kendi sözlerinizle videoya çekin.</p></li><li>${foto('1758272421578-840698d05a00', 'Evinde kamera karşısında makyaj paletini tanıtan bir kadın', 4, 5, '(max-width:760px) 100vw, 33vw')}<h3>Satın</h3><p>Takipçinizin siparişini ve ödemesini siz alın.</p></li><li>${foto('1795786492110-f77db7a49643', 'Halka ışığın önünde telefonunu ayarlayan bir kadın', 4, 5, '(max-width:760px) 100vw, 33vw')}<h3>Panele yazın</h3><p>Adresi girin, paket müşterinize bizden gitsin.</p></li></ol></section>
 
-  ${karma.length > 0 && H`<section class="as-raf" id="raf"><div class="as-raf-bas"><h2>Rafta ${markalar.length > 1 && `${markalar.length} marka, `}${u.length} ürün var</h2><p>Hepsi <a href="https://elyapa.com" target="_blank" rel="noopener">elyapa.com</a>’da satılan ürünler. Bayi olduğunuzda tamamı panelinize gelir.</p></div>
-    <p class="as-markalar">${markalar.join(', ')}</p><div class="as-ray" tabindex="0" role="group" aria-label="Üründen örnekler">${karma.map(p => H`<article>${gorsel(p)}<h3>${p.ad}</h3><p>${tl(p.satis)}</p></article>`)}</div></section>`}
+  <section class="as-is" id="is"><div class="as-bas"><h2>Operasyonun tamamı bizde</h2><p>Bir kozmetik firmasının arka planda yaptığı her iş, sizin satışınız için de yapılır.</p></div>
+    <div class="as-hizmet">${HIZMET.map(([h, m]) => H`<article><h3>${h}</h3><p>${m}</p></article>`)}</div></section>
+
+  <section class="as-dagitim"><div><h2>Tek depodan Türkiye’nin her yerine</h2><p>Siparişi panele yazdığınız anda depomuza düşer. Paket, müşterinizin adresine kargoyla gider; takip bağlantısı panelinize gelir.</p></div><figure class="as-ag">${haritaSvg()}<figcaption>Bir ile dokunun, paketi yola çıksın.</figcaption></figure></section>
+
+  ${karma.length > 0 && H`<section class="as-raf" id="raf"><div class="as-bas"><h2>Rafınız hazır</h2><p>${markalar.length > 1 && `${markalar.length} markadan `}${u.length} ürün. Tamamı <a href="https://elyapa.com" target="_blank" rel="noopener">elyapa.com</a>’da satılan ürünlerdir, bayi olduğunuzda panelinize gelir.</p></div>
+    <div class="as-ray" tabindex="0" role="group" aria-label="Üründen örnekler">${karma.map(p => H`<article>${gorsel(p)}<h3>${p.ad}</h3><p>${tl(p.satis)}</p></article>`)}</div>${markalar.length > 0 && H`<ul class="as-markalar" aria-label="Markalar">${markalar.map(m => H`<li>${m}</li>`)}</ul>`}</section>`}
 
   <section class="as-panel" id="panel"><div><h2>Siparişten teslimata tek ekran</h2><ol class="as-adim">${ek.map(([a, b], i) => H`<li><button type="button" data-ekran="${i}" aria-pressed="${!i}"><b>${a}</b><span>${b}</span></button></li>`)}</ol></div><div class="as-tel"><div class="tel-ic"><p class="tel-ust">${marka()}</p>${ek.map(([, , e], i) => H`<div class="tel-ekran" data-no="${i}" ${i && new Ham('hidden')}>${e}</div>`)}</div><p class="as-not">Panelden örnek görünüm</p></div></section>
 
-  <section class="as-soru" id="soru"><h2>Başvurmadan önce sorulanlar</h2><div class="sorular">${SORULAR.map(([a, b]) => H`<details><summary>${a}</summary><p>${b.call ? b(yuzde()) : b}</p></details>`)}</div></section>
+  <section class="as-guven" id="guven"><div><h2>Karşınızda kayıtlı bir şirket var</h2><p>Bayilik, yazılı koşullara dayanır. Başvurmadan önce hepsini okuyabilirsiniz.</p><address><b>${ayar.unvan || ayar.firma}</b>${ayar.adres}${ayar.telefon && H`<a href="tel:${ayar.telefon}">${tel(ayar.telefon)}</a>`}${ayar.eposta && H`<a href="mailto:${ayar.eposta}">${ayar.eposta}</a>`}</address></div>
+    <dl><div><dt>Fatura ve vergi</dt><dd>Müşterinin faturasını biz keser, satışın KDV’sini biz beyan ederiz. ${kb('fatura-vergi', 'Ayrıntılar')}</dd></div><div><dt>Yazılı koşullar</dt><dd>Kazanç oranı, bakiye ve iade kuralları açıkça yazar. ${kb('bayilik-kosullari', 'Bayilik koşulları')}</dd></div><div><dt>İade güvencesi</dt><dd>Hasarlı ya da yanlış ürünün sorumluluğu bizdedir, kargosunu biz öderiz. ${kb('iptal-iade', 'İptal ve iade')}</dd></div><div><dt>Kişisel veriler</dt><dd>Müşterinizin bilgileri yalnız sipariş ve teslimat için kullanılır. ${kb('kvkk', 'KVKK metni')}</dd></div></dl></section>
 
-  <section class="as-son"><div><h2>Takipçiniz hazırsa raf da hazır.</h2><p>Formu doldurmak birkaç dakika sürer. İnceleyip size dönüş yaparız.</p><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a></div>${foto('1758272421501-3544e546cb13', 'Kameraya el sallayarak video çeken bir kadın', 4, 3, '(max-width:1000px) 100vw, 50vw')}</section>
+  <section class="as-soru" id="soru"><h2>Başvurmadan önce sorulanlar</h2><div class="sorular">${SORULAR.map(([a, b]) => H`<details><summary>${a}</summary><p>${b.call ? b(yz) : b}</p></details>`)}</div></section>
+
+  <section class="as-son">${foto('1758272421501-3544e546cb13', 'Kameraya el sallayarak video çeken bir kadın', 16, 9, '100vw')}<div><h2>Takipçiniz hazırsa raf da hazır.</h2><p>Formu doldurmak birkaç dakika sürer. İnceleyip size dönüş yaparız.</p><a class="as-dug acik" href="#/basvuru">Bayilik başvurusu yap</a></div></section>
   </main>
   ${altBilgi()}</div>`, kur: anaKur };
 }

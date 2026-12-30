@@ -129,7 +129,7 @@ const yukle = (ad, o) => new Promise((r, x) => { const n = Object.assign(documen
 let anaHazir = null; // ana sayfanın dosyaları yalnız ilk açılışta iner
 const genel = {
   async ana() {
-    anaHazir ??= Promise.all([yukle('link', { rel: 'stylesheet', href: 'assets/ana.css?v=7' }), yukle('script', { src: 'assets/harita.js?v=1' }), yukle('script', { src: 'assets/ana.js?v=9' })]).catch(e => { anaHazir = null; throw e; });
+    anaHazir ??= Promise.all([yukle('link', { rel: 'stylesheet', href: 'assets/ana.css?v=8' }), yukle('script', { src: 'assets/harita.js?v=1' }), yukle('script', { src: 'assets/ana.js?v=10' })]).catch(e => { anaHazir = null; throw e; });
     await anaHazir; return anaSayfa();
   },
   giris: () => ({ baslik: 'Giriş', html: kapi('Siz satın, kargosunu biz yapalım.', 'Takipçinizden siparişi alın, adresi panele girin. Ürün bayi fiyatıyla bakiyenizden düşer, müşterinize biz göndeririz.',
