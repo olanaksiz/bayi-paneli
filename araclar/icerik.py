@@ -2,6 +2,7 @@
 Y = '<b data-ayar="kazanc_yuzde">25</b>'      # panel ayarı değişince sayfada da değişir
 YD = '%<span data-ayar="kazanc_yuzde">25</span>'
 DD = '%<span data-ayar="davet_yuzde">3</span>'
+UNVAN_KISA = 'Elyapa E-Ticaret Hizmetleri Limited Şirketi'
 def L(u, m): return f'<a href="/{u}/">{m}</a>'
 def K(u, m): return f'<a href="/#/kurumsal/{u}">{m}</a>'
 def tablo(bas, sat): return '<div class="tablo-kap"><table><thead><tr>' + ''.join(f'<th scope="col">{b}</th>' for b in bas) + '</tr></thead><tbody>' + ''.join('<tr>' + ''.join((f'<th scope="row">{h}</th>' if i == 0 else f'<td>{h}</td>') for i, h in enumerate(s)) + '</tr>' for s in sat) + '</tbody></table></div>'
@@ -21,11 +22,11 @@ f'''<h2>Sistem kimin için?</h2>
 <h2>Bir satış baştan sona</h2>
 {ol('Ürünü takipçilerinize kendi sözlerinizle anlatırsınız.', 'Müşteriniz size yazar, ödemeyi size yapar. Fiyat, elyapa.com’daki satış fiyatıdır.', 'Bayi panelinde ürünü sepete ekler, müşterinin adını, telefonunu ve adresini yazarsınız.', 'Ürünün bayi tutarı panelinizdeki bakiyeden düşer. Kazancınızı siparişi onaylamadan önce görürsünüz.', 'Elyapa paketi hazırlar, kargoya verir. Takip bağlantısı panelinize gelir, müşterinize tek dokunuşla iletirsiniz.')}
 <h2>İş bölümü</h2>
-{tablo(['Konu', 'Bayi', 'Elyapa'], [['Tanıtım ve satış', 'Yapar', ''], ['Müşteriden ödeme almak', 'Yapar', ''], ['Ürün tedariki ve depo', '', 'Yapar'], ['Paketleme ve kargo', '', 'Yapar'], ['Kargo takibi', 'Müşteriye iletir', 'Panele getirir'], ['İade ve hasarlı ürün', 'Talebi iletir', 'Sonuçlandırır']])}
+{tablo(['Konu', 'Bayi', 'Elyapa'], [['Tanıtım ve satış', 'Yapar', ''], ['Müşteriden ödeme almak', 'Yapar', ''], ['Ürün tedariki ve depo', '', 'Yapar'], ['Paketleme ve kargo', '', 'Yapar'], ['Müşteriye fatura', '', 'Keser'], ['Kargo takibi', 'Müşteriye iletir', 'Panele getirir'], ['İade ve hasarlı ürün', 'Talebi iletir', 'Sonuçlandırır']])}
 <h2>Bakiye neden var?</h2>
 <p>Müşteri parayı size öder, ürünü ise biz göndeririz. Aradaki hesabı bakiye tutar. Önce hesabınıza bakiye yüklersiniz, her siparişte ürünün bayi tutarı buradan düşer. Kullanmadığınız bakiyenin iadesini isteyebilirsiniz. Ayrıntılar {K('bayilik-kosullari', 'bayilik koşullarında')} yazar.</p>
 <h2>Başlamadan önce bilmeniz gerekenler</h2>
-{ul('Başvuru ücretsizdir ve 18 yaşını doldurmuş olmanız gerekir.', 'Bir siparişin en düşük tutarı vardır, panelde yazar. Ucuz ürünleri tek başına değil, birlikte sipariş edersiniz.', f'Kazancınızın vergisi size aittir. {L("rehber/influencer-vergi", "Vergi sayfamızda")} genel çerçeveyi anlattık.', f'Paylaşımlarınızda reklam olduğunu belirtmeniz gerekir. {L("rehber/reklam-kurallari", "Reklam kurallarına")} göz atın.', 'Satış garantisi vermiyoruz. Kazancınız, takipçinizin size güvenine ve ne kadar düzenli anlattığınıza bağlıdır.')}
+{ul('Başvuru ücretsizdir ve 18 yaşını doldurmuş olmanız gerekir.', 'Bir siparişin en düşük tutarı vardır, panelde yazar. Ucuz ürünleri tek başına değil, birlikte sipariş edersiniz.', f'Müşterinin faturasını ve satışın KDV’sini Elyapa üstlenir. Kendi komisyon gelirinizin durumunu {L("rehber/influencer-vergi", "vergi sayfamızda")} anlattık.', f'Paylaşımlarınızda reklam olduğunu belirtmeniz gerekir. {L("rehber/reklam-kurallari", "Reklam kurallarına")} göz atın.', 'Satış garantisi vermiyoruz. Kazancınız, takipçinizin size güvenine ve ne kadar düzenli anlattığınıza bağlıdır.')}
 <h2>Nasıl başvurulur?</h2>
 <p>Başvuru formunda ad soyad, telefon, e-posta, il ve sosyal medya hesabınız sorulur. Başvurunuzu inceler, uygun bulursak hesabınızı açarız. Bayi fiyatlarını giriş yaptıktan sonra görürsünüz.</p>''',
 ['rehber/bayilik-kazanc-hesabi', 'rehber/kozmetik-dropshipping', 'rehber/bayilik-sorulari'])
@@ -72,7 +73,7 @@ f'''<h2>Kendi satışınızı hesaplayın</h2>
 <h2>Arkadaş daveti</h2>
 <p>Davet bağlantınızla bir arkadaşınız bayi olursa, onun sattığı ürünlerin satış fiyatı üzerinden {DD} ekstra kazanç sağlarsınız. Arkadaşınızın kârı azalmaz. Kazanç yalnız doğrudan davet ettiğiniz kişinin ürün satışından doğar; üye getirmek tek başına para kazandırmaz. Sipariş teslim edilince kesinleşir ve <span data-ayar="davet_esik" data-tur="tl">1.000 ₺</span>’ye her ulaştığında bakiyenize eklenir.</p>
 <h2>Gözden kaçan giderler</h2>
-{ul('<b>Vergi:</b> Ürün satışından elde ettiğiniz kazanç vergiye tabidir. Oranı durumunuza göre değişir.', '<b>Numune ve çekim:</b> Tanıtmak için aldığınız ürünler de bir giderdir.', '<b>Reklam:</b> Gönderi öne çıkarıyorsanız harcamayı kazançtan düşün.', '<b>İadeler:</b> İade edilen siparişin kazancı da geri gider.')}
+{ul('<b>Vergi:</b> Ürün satışının vergisi Elyapa’nın işidir. Kendi komisyon geliriniz ise vergiye tabi olabilir.', '<b>Numune ve çekim:</b> Tanıtmak için aldığınız ürünler de bir giderdir.', '<b>Reklam:</b> Gönderi öne çıkarıyorsanız harcamayı kazançtan düşün.', '<b>İadeler:</b> İade edilen siparişin kazancı da geri gider.')}
 <h2>Kazancı artıran üç alışkanlık</h2>
 {ol('Birlikte kullanılan ürünleri set olarak önerin. Temizleyici alan birine nemlendiriciyi de anlatın.', 'Ürünü bitme zamanına göre hatırlatın. 30 ml’lik bir serum düzenli kullanımda çoğu zaman bir iki ayda biter.', 'Memnun müşteriden izin isteyip yorumunu paylaşın. Yorumu değiştirmeyin, uydurma yorum kullanmayın.')}''',
 ['kore-kozmetik-bayilik', 'rehber/influencer-vergi', 'rehber/evden-kozmetik-satisi'])
@@ -190,20 +191,26 @@ f'''<p class="kucuk">Bu sayfa, Ticaret Bakanlığı’nın 2021’de yayımladı
 <p>Hem paylaşımı yapanda hem reklam verende. Bu nedenle {K('bayilik-kosullari', 'bayilik koşullarımızda')} bayilerimizden bu kurallara uymalarını istiyoruz.</p>''',
 ['rehber/influencer-vergi', 'rehber/instagramda-kozmetik-satisi', 'rehber/yapay-zeka-ile-icerik'])
 
-sayfa('rehber/influencer-vergi', 'Kurallar', 'Influencer olarak ürün satarken vergi', 'Influencer Vergisi ve Ürün Satışı: 20/B İstisnası Kapsar mı? | Elyapa',
-'Sosyal içerik üreticisi vergi istisnası ürün satışını kapsar mı? Tanıtım geliri ile ürün satışı arasındaki fark ve mali müşavire sorulacaklar.',
-'Sosyal içerik üreticilerine tanınan gelir vergisi istisnası tanıtım ve içerik gelirleri içindir. Ürün alıp satmaktan doğan kazanç bu istisnaya girmez, ayrı değerlendirilir.',
+sayfa('rehber/influencer-vergi', 'Kurallar', 'Influencer satışında fatura ve vergi', 'Influencer Satışında Fatura ve Vergi: Kim, Ne Yapar? | Elyapa',
+'Elyapa bayisinde müşterinin faturasını kim keser, KDV’yi kim öder, influencerın komisyon geliri nasıl vergilenir? 20/B istisnası ve sık sorulanlar.',
+'Müşterinin faturasını Elyapa keser, ürün satışının KDV’sini Elyapa beyan eder. Siz fatura, stok kaydı ve iade belgesiyle uğraşmazsınız. Size kalan komisyon ise kendi gelirinizdir ve ayrı değerlendirilir.',
 f'''<p class="kucuk">Bu sayfa genel bilgi verir, vergi danışmanlığı değildir. Durumunuzu bir mali müşavire ya da vergi dairenize sorun. Son kontrol: Aralık 2026.</p>
-<h2>İki ayrı gelir</h2>
-{tablo(['', 'İçerik ve tanıtım geliri', 'Ürün satışı'], [['Örnek', 'Markanın paylaşım için ödediği ücret', 'Müşteriye sattığınız ürünün kârı'], ['Gelir Vergisi Kanunu mükerrer 20/B istisnası', 'Şartları sağlarsanız yararlanabilirsiniz', 'Kapsam dışıdır'], ['Nasıl vergilenir?', 'Özel banka hesabından kesinti yapılır', 'Genel hükümlere göre']])}
+<h2>Kim, ne yapar?</h2>
+{tablo(['İşlem', 'Elyapa', 'Bayi'], [['Müşteriye satış faturası', 'Keser', ''], ['Satışın KDV’si', 'Beyan eder, öder', ''], ['Ürün alış ve stok kayıtları', 'Tutar', ''], ['İade ve iptal belgesi', 'Düzenler', ''], ['Komisyonun belgesi', 'Kayda alır, gereken kesintiyi yapar', 'Vergi kaydı varsa fatura düzenler'], ['Kendi gelirinin takibi', '', 'Yapar']])}
+<p>Satıcı, {UNVAN_KISA}’dir. Resmî metin {K('fatura-vergi', 'Fatura ve vergi')} sayfasındadır.</p>
+<h2>1.000 ₺’lik satışta</h2>
+<p>Müşteriniz 1.000 ₺ öder, faturası Elyapa’dan 1.000 ₺ üzerinden gelir. Size kalan <span data-hesap="1000">250 ₺</span> satış komisyonunuzdur. Satışın KDV’si bu komisyondan ayrıca istenmez.</p>
+<h2>Komisyon gelirinin vergisi</h2>
+{tablo(['Durumunuz', 'Genel çerçeve'], [['Arada bir satış yapıyorsunuz', 'Süreklilik yoksa gelir arızi kazanç sayılabilir'], ['Düzenli satış yapıyorsunuz', 'Ticari faaliyet sayılabilir, vergi kaydı gerekebilir'], ['Şahıs şirketiniz var', 'Komisyonunuz için Elyapa’ya fatura kesersiniz'], ['20/B istisna belgeniz var', 'Tanıtım karşılığı komisyon istisnaya girebilir, şartlarına bakılır']])}
+<p>Düzenli kazanç için “hiçbir vergi yükümlülüğünüz olmaz” diyen teklifler doğru bilgi vermez. Vergi dairesi, işin adına değil nasıl yapıldığına bakar.</p>
 <h2>20/B istisnası kısaca</h2>
-{ol('Vergi dairesinden istisna belgesi alınır.', 'Türkiye’deki bir bankada bu işe özel hesap açılır ve gelirlerin tamamı bu hesaba gelir.', 'Banka, gelen tutardan %15 gelir vergisi keser.', 'Yıllık kazanç belirli bir sınırı aşarsa beyanname verilir. Sınır her yıl değişir; 2026 için 5.300.000 ₺’dir.')}
-<h2>Ürün satışında durum</h2>
-<p>Bayilikte ürünü müşteriye siz satarsınız ve bedelini siz alırsınız. Düzenli yapılan satış ticari faaliyet sayılabilir; bu da vergi kaydı, fatura ya da benzeri belge düzenleme ve beyanname anlamına gelebilir. Satışın sıklığı, tutarı ve biçimi sonucu değiştirir. Bu yüzden ilk satışlardan önce danışmanızı öneririz.</p>
+<p>Gelir Vergisi Kanunu’nun mükerrer 20/B maddesi, sosyal içerik üreticilerinin içerik ve tanıtım gelirleri için bir istisna tanır.</p>
+{ol('Vergi dairesinden istisna belgesi alınır.', 'Türkiye’deki bir bankada bu işe özel hesap açılır. Kapsamdaki gelirin tamamı bu hesaba gelmelidir.', 'Banka, gelen tutardan %15 gelir vergisi keser.', 'Kazanç yıllık sınırı aşarsa beyanname verilir. Sınır her yıl değişir; 2026 için 5.300.000 ₺’dir.')}
+<p>Ürün alıp satmak bu istisnaya girmez. İçerik üretmeden yalnız aracılık yapmak da kapsam dışında kalabilir.</p>
 <h2>Mali müşavirinize sorun</h2>
-{ul('Bayilik kazancım için şahıs şirketi kurmam gerekir mi?', 'Genç girişimci desteğinden yararlanabilir miyim?', 'Müşteriye hangi belgeyi, kim düzenlemeli?', '20/B belgem varsa ürün satışını ayrı mı izlemeliyim?', 'Hangi giderleri düşebilirim?', 'Hediye gelen ürünler gelir sayılır mı?')}
+{ul('Komisyonum arızi kazanç mı, ticari kazanç mı sayılır?', 'Şahıs şirketi kurmam gerekir mi, genç girişimci desteğinden yararlanabilir miyim?', '20/B belgem varsa komisyonu hangi hesaba almalıyım?', 'Hangi giderleri düşebilirim?', 'Hediye gelen ürünler gelir sayılır mı?')}
 <h2>Şimdiden yapabilecekleriniz</h2>
-<p>Bayilik için ayrı bir banka hesabı kullanın. Her siparişin tarihini, tutarını ve kârını saklayın. Elyapa panelinde siparişleriniz ve bakiye hareketleriniz kayıtlı durur. Resmî bilgi için <a href="https://www.gib.gov.tr" target="_blank" rel="noopener">Gelir İdaresi Başkanlığı</a>’nın sitesine bakın.</p>''',
+<p>Bayilik için ayrı bir banka hesabı kullanın. Elyapa panelinde siparişleriniz, komisyonunuz ve bakiye hareketleriniz kayıtlı durur; müşaviriniz istediğinde buradan gösterirsiniz. Resmî bilgi için <a href="https://www.gib.gov.tr" target="_blank" rel="noopener">Gelir İdaresi Başkanlığı</a>’nın sitesine bakın.</p>''',
 ['rehber/bayilik-kazanc-hesabi', 'rehber/reklam-kurallari', 'rehber/influencer-satis-ortakligi'])
 
 sayfa('rehber/kargo-ve-iade', 'Bayilik', 'Stoksuz satışta kargo ve iade nasıl yürür?', 'Stoksuz Satışta Kargo ve İade: Kim, Ne Yapar? | Elyapa',
@@ -241,7 +248,7 @@ sayfa('rehber/bayilik-sorulari', 'Bayilik', 'Kozmetik bayiliği hakkında sık s
 'Bayilik ücreti var mı, kaç takipçi gerekir, stok tutulur mu, para ne zaman kazanılır, fiyatı kim belirler? Kısa cevaplar.',
 'Başvurmadan önce en çok sorulan soruları tek sayfada topladık. Burada bulamadığınızı bize telefonla ya da WhatsApp’tan sorabilirsiniz.',
 f'''<h2>Başvuru</h2>
-{sss(('Bayilik ücretli mi?', 'Hayır, başvuru ücretsizdir. Sipariş verebilmek için hesabınıza bakiye yüklersiniz; bu bir ücret değil, kendi alışverişinizde kullandığınız paradır.'), ('Kaç takipçim olmalı?', 'İlan ettiğimiz bir alt sınır yok. Hesabınızın gerçek olması ve takipçinizle ilginizin sürmesi daha önemlidir.'), ('Hesabım gizli, başvurabilir miyim?', 'Başvurabilirsiniz, ama profilinizi görebilmemiz değerlendirmeyi kolaylaştırır. İnceleme sürerken herkese açık yapmanızı öneririz.'), ('Şirketim olması gerekir mi?', f'Başvuru için gerekmez. Satışınızın vergi yönü size aittir, {L("rehber/influencer-vergi", "vergi sayfamıza")} bakıp bir mali müşavire danışın.'), ('Yurt dışından başvurabilir miyim?', 'Gönderimler Türkiye içine yapılır. Yurt dışında yaşıyor ama Türkiye’deki takipçinize satacaksanız önce bize yazın.'))}
+{sss(('Bayilik ücretli mi?', 'Hayır, başvuru ücretsizdir. Sipariş verebilmek için hesabınıza bakiye yüklersiniz; bu bir ücret değil, kendi alışverişinizde kullandığınız paradır.'), ('Kaç takipçim olmalı?', 'İlan ettiğimiz bir alt sınır yok. Hesabınızın gerçek olması ve takipçinizle ilginizin sürmesi daha önemlidir.'), ('Hesabım gizli, başvurabilir miyim?', 'Başvurabilirsiniz, ama profilinizi görebilmemiz değerlendirmeyi kolaylaştırır. İnceleme sürerken herkese açık yapmanızı öneririz.'), ('Şirketim olması gerekir mi?', f'Başvuru için gerekmez. Müşterinin faturasını Elyapa keser. Düzenli komisyon kazancınız varsa vergi kaydı gerekebilir; {L("rehber/influencer-vergi", "vergi sayfamıza")} bakıp bir mali müşavire danışın.'), ('Yurt dışından başvurabilir miyim?', 'Gönderimler Türkiye içine yapılır. Yurt dışında yaşıyor ama Türkiye’deki takipçinize satacaksanız önce bize yazın.'))}
 <h2>Satış</h2>
 {sss(('Fiyatı kendim belirleyebilir miyim?', 'Ürünler elyapa.com’da ilan edilen satış fiyatından satılır. Böylece bayiler birbirinin fiyatını kırmaz.'), ('Müşteri bana nasıl öder?', 'Aranızda anlaştığınız yolla, örneğin havale ile. Ödemenin hesabınıza geçtiğini gördükten sonra siparişi girin.'), ('Bakiyem bittiğinde ne olur?', 'Sipariş veremezsiniz. Panelden ödeme bildirimi gönderirsiniz, onaylanınca bakiyeniz yüklenir.'), ('Aynı ürünü başka bayi de satabilir mi?', 'Evet, ürün ya da bölge ayrıcalığı yoktur. Farkı, takipçinizle kurduğunuz ilişki yaratır.'), ('Kaç ürün var?', f'Güncel sayı ana sayfada yazar. Markaları {L("rehber/kore-kozmetik-markalari", "markalar sayfasında")} listeledik.'))}
 <h2>Kazanç</h2>

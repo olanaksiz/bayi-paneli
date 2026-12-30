@@ -12,7 +12,7 @@ e = html.escape
 def ld(o): return '<script type="application/ld+json">' + json.dumps(o, ensure_ascii=False).replace('</', '<\\/') + '</script>'
 def kalip(yol, sekme, aciklama, govde, veri, noindex=False):
     u = f'{SITE}/{yol}/' if yol else SITE + '/'
-    kurum = [('Kurumsal', [('hakkimizda', 'Hakkımızda'), ('iletisim', 'İletişim'), ('bayilik-kosullari', 'Bayilik koşulları')]), ('Sözleşmeler', [('mesafeli-satis', 'Mesafeli satış sözleşmesi'), ('iptal-iade', 'İptal ve iade'), ('teslimat', 'Teslimat ve kargo')]), ('Gizlilik', [('gizlilik', 'Gizlilik ve güvenlik'), ('kvkk', 'KVKK aydınlatma metni'), ('cerez', 'Çerez politikası')])]
+    kurum = [('Kurumsal', [('hakkimizda', 'Hakkımızda'), ('iletisim', 'İletişim'), ('bayilik-kosullari', 'Bayilik koşulları')]), ('Sözleşmeler', [('mesafeli-satis', 'Mesafeli satış sözleşmesi'), ('iptal-iade', 'İptal ve iade'), ('teslimat', 'Teslimat ve kargo'), ('fatura-vergi', 'Fatura ve vergi')]), ('Gizlilik', [('gizlilik', 'Gizlilik ve güvenlik'), ('kvkk', 'KVKK aydınlatma metni'), ('cerez', 'Çerez politikası')])]
     return f'''<!doctype html>
 <html lang="tr">
 <head>
